@@ -1,0 +1,46 @@
+import React, { useState } from 'react';
+import { Button, Card, Input, Form, message } from 'antd';
+import { LockOutlined, UserOutlined } from '@ant-design/icons';
+import { apiClient } from '@services/apiClient';
+
+
+export default function LoginPage() {
+  const [loading, setLoading] = useState(false);
+  const onFinish = async (values: { email: string; password: string }) => {
+    setLoading(true);
+    try {
+      const res: any = await apiClient.post('/auth/login', values);
+      if (res.user) {
+        localStorage.setItem('user', JSON.stringify(res.user));
+      }
+      if (res.access_token) {
+        localStorage.setItem('access_token', res.access_token);
+      }
+      message.success('Đăng nhập thành công');
+      window.location.href = '/';
+    } catch (e: any) {
+      message.error(e?.message || 'Sai email hoặc mật khẩu');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-[#0c0817] text-slate-200">
+      <Card className="glass-panel w-full max-w-md shadow-glow-violet border-0 rounded-2xl p-8">
+        <h1 className="text-2xl font-black text-white mb-6 tracking-tight">Admin Login</h1>
+        <Form layout="vertical" onFinish={onFinish}>
+          <Form.Item name="email" rules={[{ required: true, message: 'Nhập email' }]}>
+            <Input prefix={<UserOutlined />} placeholder="Email" className="h-10 bg-violet-900/20 border-violet-500/30 rounded-full px-4 focus:border-violet-400" />
+          </Form.Item>
+          <Form.Item name="password" rules={[{ required: true, message: 'Nhập mật khẩu' }]}>
+            <Input.Password prefix={<LockOutlined />} placeholder="Mật khẩu" className="h-10 bg-violet-900/20 border-violet-500/30 rounded-full px-4 focus:border-violet-400" />
+          </Form.Item>
+          <Button htmlType="submit" loading={loading} block className="h-10 bg-gradient-to-r from-violet-600 to-violet-400 text-white font-bold rounded-full hover:brightness-110 shadow-glow-violet">
+            Đăng nhập
+          </Button>
+        </Form>
+      </Card>
+    </div>
+  );
+}

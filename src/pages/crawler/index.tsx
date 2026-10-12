@@ -1,0 +1,302 @@
+import React, { useState } from 'react';
+import {
+  Button,
+  Card,
+  Table,
+  Space,
+  Input,
+  InputNumber,
+  Tag,
+  Modal,
+  message,
+  Tabs,
+  Typography,
+} from 'antd';
+import {
+  RobotOutlined,
+  ReloadOutlined,
+  CloudDownloadOutlined,
+  CheckCircleOutlined,
+  CloseCircleOutlined,
+  SyncOutlined,
+  EyeOutlined,
+  ThunderboltOutlined,
+} from '@ant-design/icons';
+import {
+  useCrawlerHistory,
+  useCrawlerDashboard,
+  useSyncRecentMovies,
+  useSyncMovieDetail,
+  useSyncTaxonomies,
+} from '@hooks/useCrawler';
+import { CrawlerHistory } from '@types';
+
+export default function CrawlPage() {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
+  const [recentPageNum, setRecentPageNum] = useState<number>(1);
+  const [singleMovieSlug, setSingleMovieSlug] = useState('');
+  const [detailModalOpen, setDetailModalOpen] = useState(false);
+  const [selectedHistory, setSelectedHistory] = useState<CrawlerHistory | null>(null);
+
+  const { data, isLoading, refetch, isFetching } = useCrawlerHistory(page, pageSize);
+  const { data: dash, isLoading: isDashLoading } = useCrawlerDashboard();
+
+  const syncRecentMutation = useSyncRecentMovies();
+  const syncMovieMutation = useSyncMovieDetail();
+  const syncTaxonomiesMutation = useSyncTaxonomies();
+
+  const historyItems = data?.data || (data as any)?.items || [];
+  const total = data?.total || 0;
+
+  const handleSyncRecent = async () => {
+    try {
+      await syncRecentMutation.mutateAsync(recentPageNum);
+      message.success(`Đã kích hoạt crawl danh sách trang ${recentPageNum} thành công!`);
+    } catch (err: any) {
+      message.error(err?.message || 'Có lỗi khi chạy crawl phim mới');
+    }
+  };
+
+  const handleSyncSingleMovie = async () => {
+    if (!singleMovieSlug.trim()) {
+      message.warning('Vui lòng nhập slug phim cần crawl!');
+      return;
+    }
+    try {
+      await syncMovieMutation.mutateAsync(singleMovieSlug.trim());
+      message.success(`Đã kích hoạt crawl phim ${singleMovieSlug}!`);
+      setSingleMovieSlug('');
+    } catch (err: any) {
+      message.error(err?.message || 'Có lỗi khi crawl phim');
+    }
+  };
+
+  const handleSyncTaxonomies = async () => {
+    try {
+      await syncTaxonomiesMutation.mutateAsync();
+      message.success('Đã đồng bộ thể loại và quốc gia thành công!');
+    } catch (err: any) {
+      message.error(err?.message || 'Có lỗi khi đồng bộ danh mục');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-black text-white flex items-center gap-3">
+            <RobotOutlined className="text-violet-400" />
+            <span>Hệ thống Crawl Phim Tự Động</span>
+          </h1>
+          <p className="text-xs text-violet-300/60 mt-0.5">
+            Thu thập & đồng bộ hóa dữ liệu phim từ KKPhim / Ophim
+          </p>
+        </div>
+        <Button icon={<ReloadOutlined spin={isFetching} />} onClick={() => refetch()}>
+          Làm mới
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="glass-panel border-0" loading={isDashLoading}>
+          <div className="text-xs text-violet-300/70 font-medium">Tổng số lần Crawl</div>
+          <div className="text-2xl font-black text-white mt-1">
+            {dash?.totalHistory ?? dash?.totalRuns ?? total ?? 0}
+          </div>
+        </Card>
+        <Card className="glass-panel border-0" loading={isDashLoading}>
+          <div className="text-xs text-emerald-400/80 font-medium">Thành công</div>
+          <div className="text-2xl font-black text-emerald-400 mt-1">
+            {dash?.successCount ?? dash?.successful ?? 0}
+          </div>
+        </Card>
+        <Card className="glass-panel border-0" loading={isDashLoading}>
+          <div className="text-xs text-rose-400/80 font-medium">Thất bại</div>
+          <div className="text-2xl font-black text-rose-400 mt-1">
+            {dash?.failedCount ?? dash?.failed ?? 0}
+          </div>
+        </Card>
+        <Card className="glass-panel border-0" loading={isDashLoading}>
+          <div className="text-xs text-fuchsia-400/80 font-medium">Tổng phim đã đồng bộ</div>
+          <div className="text-2xl font-black text-fuchsia-400 mt-1">
+            {dash?.totalMovies ?? 0}
+          </div>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card title={<span className="text-sm text-white font-semibold flex items-center gap-2"><ThunderboltOutlined className="text-violet-400" />Crawl phim mới cập nhật</span>} className="glass-panel border-0">
+          <div className="space-y-3">
+            <p className="text-xs text-slate-300">Crawl danh sách phim cập nhật gần đây theo số trang:</p>
+            <div className="flex gap-2">
+              <InputNumber min={1} max={100} value={recentPageNum} onChange={(v) => setRecentPageNum(v || 1)} className="w-24" />
+              <Button type="primary" icon={<CloudDownloadOutlined />} loading={syncRecentMutation.isPending} onClick={handleSyncRecent} className="bg-violet-600 flex-1">
+                Bắt đầu
+              </Button>
+            </div>
+          </div>
+        </Card>
+
+        <Card title={<span className="text-sm text-white font-semibold flex items-center gap-2"><ThunderboltOutlined className="text-violet-400" />Crawl 1 phim cụ thể</span>} className="glass-panel border-0">
+          <div className="space-y-3">
+            <p className="text-xs text-slate-300">Crawl thông tin & link stream theo slug:</p>
+            <div className="flex gap-2">
+              <Input placeholder="dau-la-dai-luc" value={singleMovieSlug} onChange={(e) => setSingleMovieSlug(e.target.value)} />
+              <Button type="primary" loading={syncMovieMutation.isPending} onClick={handleSyncSingleMovie} className="bg-fuchsia-600">
+                Crawl
+              </Button>
+            </div>
+          </div>
+        </Card>
+
+        <Card title={<span className="text-sm text-white font-semibold flex items-center gap-2"><SyncOutlined className="text-violet-400" />Đồng bộ Thể loại & Quốc gia</span>} className="glass-panel border-0">
+          <div className="space-y-3">
+            <p className="text-xs text-slate-300">Tự động đồng bộ thể loại và quốc gia mới nhất:</p>
+            <Button block type="dashed" icon={<SyncOutlined />} loading={syncTaxonomiesMutation.isPending} onClick={handleSyncTaxonomies} className="text-violet-300 border-violet-500/30">
+              Đồng bộ ngay
+            </Button>
+          </div>
+        </Card>
+      </div>
+      <Card title={<span className="text-base text-white font-bold">Lịch sử thực thi Crawl</span>} className="glass-panel border-0 shadow-none">
+        <Table<CrawlerHistory>
+          rowKey="_id"
+          dataSource={historyItems}
+          loading={isLoading}
+          pagination={{
+            current: page,
+            pageSize,
+            total,
+            onChange: (p, ps) => { setPage(p); setPageSize(ps); },
+          }}
+          columns={[
+            {
+              title: 'Loại Crawl',
+              key: 'type',
+              render: (_: unknown, record: CrawlerHistory) => {
+                const taskType = record.task_type || record.type || 'recent_movies';
+                const typeLabel =
+                  taskType === 'recent_movies'
+                    ? 'Phim mới'
+                    : taskType === 'movie_detail'
+                    ? 'Chi tiết phim'
+                    : taskType === 'taxonomies'
+                    ? 'Thể loại & QG'
+                    : taskType;
+                const typeColor =
+                  taskType === 'recent_movies'
+                    ? 'blue'
+                    : taskType === 'movie_detail'
+                    ? 'purple'
+                    : taskType === 'taxonomies'
+                    ? 'gold'
+                    : 'default';
+
+                return (
+                  <div className="space-x-1 flex items-center flex-wrap gap-1">
+                    <Tag color={typeColor}>{typeLabel}</Tag>
+                    {record.slug && <span className="font-mono text-xs text-violet-300">{record.slug}</span>}
+                    {record.page && <span className="text-xs text-slate-400">Trang {record.page}</span>}
+                  </div>
+                );
+              },
+            },
+            {
+              title: 'Trạng thái',
+              key: 'status',
+              render: (_: unknown, record: CrawlerHistory) => {
+                const isSuccess = record.is_success !== undefined ? record.is_success : record.status === 'success';
+                const isFailed = record.is_success === false || record.status === 'failed';
+                if (isSuccess && record.is_success !== false) return <Tag icon={<CheckCircleOutlined />} color="success">Thành công</Tag>;
+                if (isFailed) return <Tag icon={<CloseCircleOutlined />} color="error">Thất bại</Tag>;
+                return <Tag icon={<SyncOutlined spin />} color="processing">Đang chạy</Tag>;
+              },
+            },
+            {
+              title: 'Kết quả',
+              key: 'result',
+              render: (_: unknown, r: CrawlerHistory) => {
+                const totalCount = r.total ?? r.totalMovies ?? 0;
+                const okCount = r.synced ?? r.successCount ?? 0;
+                const errCount = r.failed ?? r.failedCount ?? 0;
+                return (
+                  <div className="text-xs space-x-2">
+                    <span className="text-slate-300">Tổng: <strong>{totalCount}</strong></span>
+                    <span className="text-emerald-400">OK: <strong>{okCount}</strong></span>
+                    {errCount > 0 && <span className="text-rose-400">Lỗi: <strong>{errCount}</strong></span>}
+                  </div>
+                );
+              },
+            },
+            {
+              title: 'Thời gian',
+              dataIndex: 'createdAt',
+              key: 'createdAt',
+              render: (val: string, record: CrawlerHistory) => {
+                const dateStr = val ? new Date(val).toLocaleString('vi-VN') : '-';
+                const duration = record.duration_ms !== undefined
+                  ? record.duration_ms > 1000
+                    ? ` (${(record.duration_ms / 1000).toFixed(1)}s)`
+                    : ` (${record.duration_ms}ms)`
+                  : '';
+                return (
+                  <div className="text-xs text-slate-300">
+                    <span>{dateStr}</span>
+                    {duration && <span className="text-violet-300/80 font-mono text-[11px] ml-1">{duration}</span>}
+                  </div>
+                );
+              },
+            },
+            {
+              title: 'Chi tiết',
+              key: 'actions',
+              render: (_: unknown, record: CrawlerHistory) => (
+                <Button
+                  size="small"
+                  type="link"
+                  icon={<EyeOutlined />}
+                  onClick={() => {
+                    setSelectedHistory(record);
+                    setDetailModalOpen(true);
+                  }}
+                >
+                  Log
+                </Button>
+              ),
+            },
+          ]}
+        />
+      </Card>
+
+      <Modal
+        title={`Chi tiết Lần Crawl: ${selectedHistory?.task_type || selectedHistory?.type || ''}`}
+        open={detailModalOpen}
+        onCancel={() => {
+          setDetailModalOpen(false);
+          setSelectedHistory(null);
+        }}
+        footer={[<Button key="close" onClick={() => setDetailModalOpen(false)}>Đóng</Button>]}
+        width={650}
+      >
+        <div className="space-y-3 py-2">
+          {selectedHistory?.message && (
+            <div className="p-3 bg-slate-900/80 border border-violet-500/30 rounded-lg text-violet-200 text-xs">
+              <strong>Thông báo:</strong> {selectedHistory.message}
+            </div>
+          )}
+          {selectedHistory?.error && (
+            <div className="p-3 bg-rose-950/40 border border-rose-500/30 rounded-lg text-rose-300 text-xs font-mono">
+              <strong>Lỗi:</strong> {selectedHistory.error}
+            </div>
+          )}
+          <div className="p-3 bg-violet-950/20 border border-violet-500/20 rounded-lg max-h-80 overflow-y-auto font-mono text-xs text-slate-300">
+            <pre>{JSON.stringify(selectedHistory?.details || selectedHistory, null, 2)}</pre>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}
+
+

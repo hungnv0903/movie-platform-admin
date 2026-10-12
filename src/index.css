@@ -1,0 +1,203 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&family=Space+Grotesk:wght@700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { background-color: #0c0817; color: #e2e8f0; font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; }
+}
+
+/* Custom Sleek Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(139, 92, 246, 0.2);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 92, 246, 0.4);
+}
+
+.glass-panel { background: rgba(8,6,15,0.75); backdrop-filter: blur(16px) saturate(140%); border: 1px solid rgba(139,92,246,0.15); border-radius: 1rem; }
+
+.shadow-glow-violet { box-shadow: 0 0 20px rgba(139,92,246,0.25), 0 0 60px rgba(139,92,246,0.1); }
+
+/* Ant Design Global Dark Enhancements */
+.ant-card {
+  background: rgba(18, 13, 36, 0.75) !important;
+  border-color: rgba(139, 92, 246, 0.15) !important;
+  color: #e2e8f0 !important;
+}
+
+.ant-card-head {
+  border-bottom: 1px solid rgba(139, 92, 246, 0.15) !important;
+  color: #f1f5f9 !important;
+}
+
+.ant-table-wrapper .ant-table {
+  background: transparent !important;
+  color: #e2e8f0 !important;
+}
+
+.ant-table-wrapper .ant-table-thead > tr > th {
+  background: #170e30 !important;
+  color: #d8b4fe !important;
+  border-bottom: 1px solid rgba(139, 92, 246, 0.15) !important;
+  font-weight: 700 !important;
+}
+
+.ant-table-wrapper .ant-table-tbody > tr > td {
+  border-bottom: 1px solid rgba(139, 92, 246, 0.08) !important;
+  color: #e2e8f0 !important;
+}
+
+.ant-table-wrapper .ant-table-tbody > tr:hover > td {
+  background: rgba(139, 92, 246, 0.12) !important;
+}
+
+.ant-table-placeholder {
+  background: transparent !important;
+}
+
+.ant-empty-description {
+  color: #94a3b8 !important;
+}
+
+.ant-modal-content {
+  background-color: #130d24 !important;
+  border: 1px solid rgba(139, 92, 246, 0.25) !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8) !important;
+}
+
+.ant-modal-header {
+  background-color: #130d24 !important;
+  border-bottom: 1px solid rgba(139, 92, 246, 0.15) !important;
+}
+
+.ant-modal-title {
+  color: #ffffff !important;
+}
+
+.ant-modal-close {
+  color: #94a3b8 !important;
+}
+
+.ant-modal-close:hover {
+  color: #ffffff !important;
+}
+
+.ant-drawer-content {
+  background-color: #100a20 !important;
+}
+
+.ant-drawer-header {
+  background-color: #100a20 !important;
+  border-bottom: 1px solid rgba(139, 92, 246, 0.15) !important;
+}
+
+.ant-drawer-title {
+  color: #ffffff !important;
+}
+
+.ant-drawer-close {
+  color: #94a3b8 !important;
+}
+
+.ant-select-dropdown {
+  background-color: #1a102f !important;
+  border: 1px solid rgba(139, 92, 246, 0.25) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6) !important;
+}
+
+.ant-select-item {
+  color: #cbd5e1 !important;
+}
+
+.ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+  background-color: rgba(139, 92, 246, 0.3) !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+}
+
+.ant-select-item-option-active:not(.ant-select-item-option-disabled) {
+  background-color: rgba(139, 92, 246, 0.18) !important;
+}
+
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-input-number,
+.ant-select-selector {
+  background-color: #160e2a !important;
+  border-color: rgba(139, 92, 246, 0.25) !important;
+  color: #f1f5f9 !important;
+}
+
+.ant-input::placeholder,
+.ant-select-selection-placeholder {
+  color: rgba(216, 180, 254, 0.4) !important;
+}
+
+.ant-form-item-label > label {
+  color: #cbd5e1 !important;
+  font-weight: 500 !important;
+}
+
+.ant-pagination-item {
+  background: #160e2a !important;
+  border-color: rgba(139, 92, 246, 0.2) !important;
+}
+
+.ant-pagination-item a {
+  color: #cbd5e1 !important;
+}
+
+.ant-pagination-item-active {
+  background: #8b5cf6 !important;
+  border-color: #8b5cf6 !important;
+}
+
+.ant-pagination-item-active a {
+  color: #ffffff !important;
+}
+
+.ant-popover-inner,
+.ant-popconfirm-inner {
+  background-color: #1a102f !important;
+  border: 1px solid rgba(139, 92, 246, 0.25) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6) !important;
+  color: #f1f5f9 !important;
+}
+
+.ant-popconfirm-message-title,
+.ant-popconfirm-message-description {
+  color: #f1f5f9 !important;
+}
+
+.ant-dropdown .ant-dropdown-menu {
+  background-color: #1a102f !important;
+  border: 1px solid rgba(139, 92, 246, 0.25) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6) !important;
+}
+
+.ant-dropdown-menu-item {
+  color: #e2e8f0 !important;
+}
+
+.ant-dropdown-menu-item:hover {
+  background-color: rgba(139, 92, 246, 0.2) !important;
+}
+
+.ant-tabs-nav::before {
+  border-bottom: 1px solid rgba(139, 92, 246, 0.15) !important;
+}
+
+.ant-switch-inner {
+  color: #ffffff !important;
+}
+

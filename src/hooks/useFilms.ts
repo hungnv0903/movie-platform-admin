@@ -1,0 +1,103 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiClient } from '@services/apiClient';
+import { Movie, PaginatedResponse } from '@types';
+
+export interface MovieFilterParams {
+  page?: number;
+  limit?: number;
+  category?: string;
+  country?: string;
+  type?: string;
+  status?: string;
+  year?: number;
+  keyword?: string;
+  actor?: string;
+  sort?: string;
+  is_public?: boolean;
+}
+
+export function useFilms(params: MovieFilterParams = {}) {
+  return useQuery<PaginatedResponse<Movie>>({
+    queryKey: ['films', params],
+    queryFn: () =>
+      apiClient.get('/movies', {
+        params: {
+          page: params.page || 1,
+          limit: params.limit || 20,
+          category: params.category || undefined,
+          country: params.country || undefined,
+          type: params.type || undefined,
+          status: params.status || undefined,
+          year: params.year || undefined,
+          keyword: params.keyword || undefined,
+          actor: params.actor || undefined,
+          sort: params.sort || undefined,
+          is_public: params.is_public !== undefined ? params.is_public : undefined,
+        },
+      }),
+    staleTime: 60 * 1000,
+  });
+}
+
+export function useFilm(idOrSlug: string) {
+  return useQuery<Movie>({
+    queryKey: ['film', idOrSlug],
+    queryFn: () => {
+      // If it looks like a MongoDB ObjectId (24 hex chars), call /movies/id/:id, else /movies/:slug
+      if (/^[0-9a-fA-F]{24}$/.test(idOrSlug)) {
+        return apiClient.get(`/movies/id/${idOrSlug}`);
+      }
+      return apiClient.get(`/movies/${idOrSlug}`);
+    },
+    enabled: !!idOrSlug,
+  });
+}
+
+export function useFilmTypes() {
+  return useQuery<string[]>({
+    queryKey: ['film-types'],
+    queryFn: () => apiClient.get('/movies/types/list'),
+    staleTime: 10 * 60 * 1000,
+  });
+}
+
+export function useFilmYears() {
+  return useQuery<number[]>({
+    queryKey: ['film-years'],
+    queryFn: () => apiClient.get('/movies/years/list'),
+    staleTime: 10 * 60 * 1000,
+  });
+}
+
+export function useCreateFilm() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: Partial<Movie>) => apiClient.post('/movies', data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['films'] });
+    },
+  });
+}
+
+export function useUpdateFilm() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<Movie> }) =>
+      apiClient.put(`/movies/${id}`, data),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['films'] });
+      queryClient.invalidateQueries({ queryKey: ['film', variables.id] });
+    },
+  });
+}
+
+export function useDeleteFilm() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiClient.delete(`/movies/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['films'] });
+    },
+  });
+}
+
