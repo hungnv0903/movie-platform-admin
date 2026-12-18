@@ -10,6 +10,9 @@ import {
   AlertCircle,
   Database,
   UserCog,
+  Shield,
+  MessageSquare,
+  Image as ImageIcon,
 } from 'lucide-react';
 
 const menuGroups = [
@@ -24,14 +27,22 @@ const menuGroups = [
       { to: '/actors', label: 'Diễn viên', icon: Users },
       { to: '/metadata/categories', label: 'Thể loại', icon: Tags },
       { to: '/metadata/countries', label: 'Quốc gia', icon: Globe2 },
+      { to: '/avatars', label: 'Kho Avatar', icon: ImageIcon },
+    ],
+  },
+  {
+    title: 'Tương tác & Cộng đồng',
+    items: [
+      { to: '/comments', label: 'Bình luận & Đánh giá', icon: MessageSquare },
+      { to: '/film-reports', label: 'Báo cáo lỗi tập', icon: AlertCircle },
     ],
   },
   {
     title: 'Tự động hóa & Hệ thống',
     items: [
-      { to: '/crawler', label: 'Hệ thống Crawl', icon: Bot },
-      { to: '/film-reports', label: 'Báo cáo lỗi', icon: AlertCircle },
       { to: '/users', label: 'Người dùng', icon: UserCog },
+      { to: '/roles', label: 'Phân quyền (RBAC)', icon: Shield },
+      { to: '/crawler', label: 'Hệ thống Crawl', icon: Bot },
       { to: '/redis', label: 'Redis Cache', icon: Database },
     ],
   },

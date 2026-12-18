@@ -1,15 +1,30 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Card, Table, Tag, Button, Space, Select, Popconfirm, message, Image } from 'antd';
-import { WarningOutlined, CheckCircleOutlined, CloseCircleOutlined, DeleteOutlined, ReloadOutlined } from '@ant-design/icons';
+import {
+  WarningOutlined,
+  CheckCircleOutlined,
+  CloseCircleOutlined,
+  DeleteOutlined,
+  ReloadOutlined,
+  ExportOutlined,
+  LinkOutlined,
+} from '@ant-design/icons';
 import { useFilmReports, useUpdateFilmReportStatus, useDeleteFilmReport } from '@hooks/useFilmReports';
+import { exportReportsToExcel } from '@utils/exportExcel';
 import { FilmReport } from '@types';
 
 const ISSUE_LABELS: Record<string, { label: string; color: string }> = {
+  link_die: { label: 'Hỏng link / Không xem được', color: 'red' },
   broken_link: { label: 'Hỏng link / Không xem được', color: 'red' },
-  audio_issue: { label: 'Lỗi âm thanh', color: 'orange' },
-  subtitle_issue: { label: 'Lỗi phụ đề', color: 'volcano' },
+  sai_tap: { label: 'Sai tập / Trùng tập', color: 'purple' },
   wrong_episode: { label: 'Sai tập / Trùng tập', color: 'purple' },
+  sai_phu_de: { label: 'Lỗi phụ đề / Thuyết minh', color: 'volcano' },
+  subtitle_issue: { label: 'Lỗi phụ đề / Thuyết minh', color: 'volcano' },
+  sai_phim: { label: 'Sai phim / Lệch nội dung', color: 'magenta' },
+  audio_issue: { label: 'Lỗi âm thanh', color: 'orange' },
   poor_quality: { label: 'Chất lượng kém', color: 'blue' },
+  khac: { label: 'Khác', color: 'default' },
   other: { label: 'Khác', color: 'default' },
 };
 
@@ -43,6 +58,15 @@ export default function ReportsPage() {
     }
   };
 
+  const handleExportExcel = () => {
+    if (reports.length === 0) {
+      message.warning('Không có dữ liệu báo cáo để xuất!');
+      return;
+    }
+    exportReportsToExcel(reports, `techfilm_bao_cao_loi_${Date.now()}.xlsx`);
+    message.success(`Đã xuất ${reports.length} báo cáo ra file Excel!`);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -53,13 +77,22 @@ export default function ReportsPage() {
           </h1>
           <p className="text-xs text-violet-300/60 mt-0.5">Tổng số {total} báo cáo lỗi phim & tập phim</p>
         </div>
-        <Button
-          icon={<ReloadOutlined spin={isFetching} />}
-          onClick={() => refetch()}
-          className="border-violet-500/30 text-slate-300 hover:text-white"
-        >
-          Làm mới
-        </Button>
+        <Space>
+          <Button
+            icon={<ReloadOutlined spin={isFetching} />}
+            onClick={() => refetch()}
+            className="border-violet-500/30 text-slate-300 hover:text-white"
+          >
+            Làm mới
+          </Button>
+          <Button
+            icon={<ExportOutlined />}
+            onClick={handleExportExcel}
+            className="border-violet-500/30 text-slate-300 hover:text-white"
+          >
+            Xuất Excel
+          </Button>
+        </Space>
       </div>
 
       <Card className="glass-panel border-0 shadow-none">
@@ -120,6 +153,15 @@ export default function ReportsPage() {
                       <div className="font-semibold text-white">{movieName}</div>
                       {record.episode_slug && (
                         <div className="text-xs text-violet-300/80 font-mono">Tập: {record.episode_slug}</div>
+                      )}
+                      {(movie?.slug || record.movie_slug) && (
+                        <Link
+                          to={`/films?keyword=${encodeURIComponent(movie?.slug || record.movie_slug || '')}`}
+                          className="text-[11px] text-violet-400 hover:text-violet-200 inline-flex items-center gap-1 mt-0.5"
+                        >
+                          <LinkOutlined />
+                          <span>Mở trong Quản lý Phim</span>
+                        </Link>
                       )}
                     </div>
                   </div>

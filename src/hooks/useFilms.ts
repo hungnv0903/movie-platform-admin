@@ -13,12 +13,17 @@ export interface MovieFilterParams {
   keyword?: string;
   actor?: string;
   sort?: string;
-  is_public?: boolean;
+  is_public?: boolean | 'all' | 'true' | 'false';
 }
 
 export function useFilms(params: MovieFilterParams = {}) {
+  const isPublicParam =
+    params.is_public === undefined || params.is_public === 'all'
+      ? 'all'
+      : String(params.is_public);
+
   return useQuery<PaginatedResponse<Movie>>({
-    queryKey: ['films', params],
+    queryKey: ['films', { ...params, is_public: isPublicParam }],
     queryFn: () =>
       apiClient.get('/movies', {
         params: {
@@ -32,7 +37,7 @@ export function useFilms(params: MovieFilterParams = {}) {
           keyword: params.keyword || undefined,
           actor: params.actor || undefined,
           sort: params.sort || undefined,
-          is_public: params.is_public !== undefined ? params.is_public : undefined,
+          is_public: isPublicParam,
         },
       }),
     staleTime: 60 * 1000,

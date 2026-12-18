@@ -41,12 +41,12 @@ export default function ActorsPage() {
       const res: any = await syncAvatarsMutation.mutateAsync({ limit: 50, force: false });
       if (res?.updated > 0) {
         message.success({
-          content: `Đã cào và cập nhật thành công ${res.updated}/${res.totalScanned} ảnh đại diện từ TMDB!`,
+          content: `Đã cào và cập nhật thành công ${res.updated}/${res.totalChecked ?? 0} ảnh đại diện từ TMDB!`,
           key: 'syncing-avatars',
         });
       } else {
         message.info({
-          content: `Đã quét ${res?.totalScanned || 0} diễn viên (đã đủ ảnh hoặc chưa tìm thấy trên TMDB).`,
+          content: `Đã quét ${res?.totalChecked || 0} diễn viên (đã đủ ảnh hoặc chưa tìm thấy trên TMDB).`,
           key: 'syncing-avatars',
         });
       }
@@ -64,14 +64,14 @@ export default function ActorsPage() {
       setSyncingActorId(actor._id);
       message.loading({ content: `Đang tìm ảnh cho "${actor.name}" trên TMDB...`, key: `sync-${actor._id}` });
       const res: any = await syncSingleMutation.mutateAsync(actor._id);
-      if (res?.foundInTmdb && res?.actor?.avatar) {
+      if (res?.success) {
         message.success({
-          content: `Đã cập nhật ảnh TMDB cho "${actor.name}"!`,
+          content: res?.message || `Đã cập nhật ảnh TMDB cho "${actor.name}"!`,
           key: `sync-${actor._id}`,
         });
       } else {
         message.warning({
-          content: `Không tìm thấy ảnh hoặc thông tin của "${actor.name}" trên TMDB.`,
+          content: res?.message || `Không tìm thấy ảnh hoặc thông tin của "${actor.name}" trên TMDB.`,
           key: `sync-${actor._id}`,
         });
       }
@@ -100,6 +100,7 @@ export default function ActorsPage() {
       name: actor.name,
       slug: actor.slug || slugify(actor.name),
       avatar: actor.avatar || '',
+      birth_date: actor.birth_date ? String(actor.birth_date).slice(0, 10) : '',
       nationality: actor.nationality || '',
       bio: actor.bio || '',
       is_public: actor.is_public !== false,
@@ -325,6 +326,9 @@ export default function ActorsPage() {
               <Image src={avatarPreview} height={70} className="rounded-full object-cover" />
             </div>
           )}
+          <Form.Item name="birth_date" label="Ngày sinh (tùy chọn)">
+            <Input type="date" placeholder="YYYY-MM-DD" />
+          </Form.Item>
           <Form.Item name="nationality" label="Quốc tịch">
             <Input placeholder="Việt Nam, Hàn Quốc, Mỹ..." />
           </Form.Item>

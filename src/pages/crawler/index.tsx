@@ -1,16 +1,14 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Button,
   Card,
   Table,
-  Space,
   Input,
   InputNumber,
   Tag,
   Modal,
   message,
-  Tabs,
-  Typography,
+  Progress,
 } from 'antd';
 import {
   RobotOutlined,
@@ -21,6 +19,7 @@ import {
   SyncOutlined,
   EyeOutlined,
   ThunderboltOutlined,
+  StopOutlined,
 } from '@ant-design/icons';
 import {
   useCrawlerHistory,
@@ -34,7 +33,15 @@ import { CrawlerHistory } from '@types';
 export default function CrawlPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
-  const [recentPageNum, setRecentPageNum] = useState<number>(1);
+  const [recentPageFrom, setRecentPageFrom] = useState<number>(1);
+  const [recentPageTo, setRecentPageTo] = useState<number>(1);
+  const [isRangeCrawling, setIsRangeCrawling] = useState(false);
+  const [rangeProgress, setRangeProgress] = useState<{ current: number; total: number; currentPage: number }>({
+    current: 0,
+    total: 0,
+    currentPage: 1,
+  });
+  const stopRangeRef = useRef(false);
   const [singleMovieSlug, setSingleMovieSlug] = useState('');
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [selectedHistory, setSelectedHistory] = useState<CrawlerHistory | null>(null);
@@ -49,13 +56,48 @@ export default function CrawlPage() {
   const historyItems = data?.data || (data as any)?.items || [];
   const total = data?.total || 0;
 
-  const handleSyncRecent = async () => {
+  const handleSyncRecentRange = async () => {
+    const start = Math.max(1, recentPageFrom);
+    const end = Math.max(start, recentPageTo);
+    const totalPages = end - start + 1;
+
+    stopRangeRef.current = false;
+    setIsRangeCrawling(true);
+    setRangeProgress({ current: 0, total: totalPages, currentPage: start });
+
+    let successPages = 0;
+    let failedPages = 0;
+
     try {
-      await syncRecentMutation.mutateAsync(recentPageNum);
-      message.success(`Đã kích hoạt crawl danh sách trang ${recentPageNum} thành công!`);
-    } catch (err: any) {
-      message.error(err?.message || 'Có lỗi khi chạy crawl phim mới');
+      for (let p = start; p <= end; p++) {
+        if (stopRangeRef.current) {
+          message.warning(`Đã dừng crawl ở trang ${p}. Hoàn thành ${successPages}/${totalPages} trang.`);
+          break;
+        }
+        setRangeProgress({ current: p - start, total: totalPages, currentPage: p });
+        try {
+          await syncRecentMutation.mutateAsync(p);
+          successPages++;
+        } catch {
+          failedPages++;
+        }
+        setRangeProgress({ current: p - start + 1, total: totalPages, currentPage: p });
+      }
+      if (!stopRangeRef.current) {
+        if (failedPages === 0) {
+          message.success(`Đã crawl xong ${successPages} trang (${start} → ${end})!`);
+        } else {
+          message.warning(`Hoàn tất: ${successPages} trang thành công, ${failedPages} trang lỗi.`);
+        }
+      }
+    } finally {
+      setIsRangeCrawling(false);
+      stopRangeRef.current = false;
     }
+  };
+
+  const handleStopRangeCrawl = () => {
+    stopRangeRef.current = true;
   };
 
   const handleSyncSingleMovie = async () => {
@@ -122,19 +164,69 @@ export default function CrawlPage() {
           <div className="text-2xl font-black text-fuchsia-400 mt-1">
             {dash?.totalMovies ?? 0}
           </div>
+          {(dash?.avgDurationMs !== undefined || dash?.maxDurationMs !== undefined) && (
+            <div className="text-[11px] text-slate-400 mt-1">
+              {dash?.avgDurationMs !== undefined && `TB: ${(dash.avgDurationMs / 1000).toFixed(2)}s`}
+              {dash?.avgDurationMs !== undefined && dash?.maxDurationMs !== undefined && ' | '}
+              {dash?.maxDurationMs !== undefined && `Max: ${(dash.maxDurationMs / 1000).toFixed(2)}s`}
+            </div>
+          )}
         </Card>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card title={<span className="text-sm text-white font-semibold flex items-center gap-2"><ThunderboltOutlined className="text-violet-400" />Crawl phim mới cập nhật</span>} className="glass-panel border-0">
+        <Card title={<span className="text-sm text-white font-semibold flex items-center gap-2"><ThunderboltOutlined className="text-violet-400" />Crawl phim mới theo dải trang</span>} className="glass-panel border-0">
           <div className="space-y-3">
-            <p className="text-xs text-slate-300">Crawl danh sách phim cập nhật gần đây theo số trang:</p>
-            <div className="flex gap-2">
-              <InputNumber min={1} max={100} value={recentPageNum} onChange={(v) => setRecentPageNum(v || 1)} className="w-24" />
-              <Button type="primary" icon={<CloudDownloadOutlined />} loading={syncRecentMutation.isPending} onClick={handleSyncRecent} className="bg-violet-600 flex-1">
-                Bắt đầu
-              </Button>
+            <p className="text-xs text-slate-300">Crawl tuần tự từ trang bắt đầu đến trang kết thúc:</p>
+            <div className="flex items-center gap-2">
+              <InputNumber
+                min={1}
+                max={200}
+                value={recentPageFrom}
+                disabled={isRangeCrawling}
+                onChange={(v) => setRecentPageFrom(v || 1)}
+                className="w-20"
+                placeholder="Từ"
+              />
+              <span className="text-xs text-slate-400">→</span>
+              <InputNumber
+                min={recentPageFrom}
+                max={200}
+                value={recentPageTo}
+                disabled={isRangeCrawling}
+                onChange={(v) => setRecentPageTo(v || recentPageFrom)}
+                className="w-20"
+                placeholder="Đến"
+              />
+              {isRangeCrawling ? (
+                <Button danger icon={<StopOutlined />} onClick={handleStopRangeCrawl} className="flex-1">
+                  Dừng
+                </Button>
+              ) : (
+                <Button
+                  type="primary"
+                  icon={<CloudDownloadOutlined />}
+                  loading={syncRecentMutation.isPending}
+                  onClick={handleSyncRecentRange}
+                  className="bg-violet-600 flex-1"
+                >
+                  Bắt đầu
+                </Button>
+              )}
             </div>
+            {isRangeCrawling && rangeProgress.total > 0 && (
+              <div className="pt-1">
+                <div className="flex justify-between text-[11px] text-violet-300 mb-1">
+                  <span>Đang crawl trang {rangeProgress.currentPage}...</span>
+                  <span>{rangeProgress.current}/{rangeProgress.total}</span>
+                </div>
+                <Progress
+                  percent={Math.round((rangeProgress.current / rangeProgress.total) * 100)}
+                  size="small"
+                  strokeColor="#8b5cf6"
+                />
+              </div>
+            )}
           </div>
         </Card>
 

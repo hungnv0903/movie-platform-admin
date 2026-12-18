@@ -131,7 +131,7 @@ export interface FilmReport {
 export interface Comment {
   _id: string;
   movie_slug: string;
-  movie_id?: string;
+  movie_id?: string | Movie;
   user_id: User;
   content: string;
   parent_comment_id?: string | null;
@@ -141,6 +141,34 @@ export interface Comment {
   is_approved: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface RatingItem {
+  _id: string;
+  user_id: User;
+  movie_id: Movie | string;
+  score: number;
+  content?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TypeAvatar {
+  _id: string;
+  name: string;
+  description?: string;
+  is_public: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ImgAvatar {
+  _id: string;
+  type_avatar_id: string | TypeAvatar;
+  image_url: string;
+  is_public: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface PaginatedResponse<T> {
@@ -153,14 +181,32 @@ export interface PaginatedResponse<T> {
 }
 
 export interface RedisInfo {
-  connected_clients?: number;
+  connected?: boolean;
+  db_size?: number;
+  redis_version?: string;
   used_memory_human?: string;
-  used_memory_peak_human?: string;
-  uptime_in_days?: number;
-  total_commands_processed?: number;
-  keys_count?: number;
-  version?: string;
+  uptime_seconds?: number;
+  hit_rate?: number;
+  keyspace_hits?: number;
+  keyspace_misses?: number;
   [key: string]: any;
+}
+
+export interface Role {
+  _id: string;
+  name: string;
+  description?: string;
+  permissions: string[];
+  is_system?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface PermissionItem {
+  key: string;
+  label?: string;
+  description?: string;
+  module?: string;
 }
 
 export interface RedisKeyItem {

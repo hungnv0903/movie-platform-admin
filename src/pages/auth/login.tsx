@@ -1,23 +1,33 @@
 import React, { useState } from 'react';
 import { Button, Card, Input, Form, message } from 'antd';
 import { LockOutlined, UserOutlined } from '@ant-design/icons';
+import { useDispatch } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import { apiClient } from '@services/apiClient';
-
+import { setUser } from '@store/authSlice';
 
 export default function LoginPage() {
   const [loading, setLoading] = useState(false);
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+
   const onFinish = async (values: { email: string; password: string }) => {
     setLoading(true);
     try {
       const res: any = await apiClient.post('/auth/login', values);
-      if (res.user) {
-        localStorage.setItem('user', JSON.stringify(res.user));
+      if (!res?.user || res.user.role !== 'admin') {
+        localStorage.removeItem('user');
+        localStorage.removeItem('access_token');
+        message.error('Tài khoản này không có quyền truy cập trang quản trị (yêu cầu quyền Admin).');
+        return;
       }
+
       if (res.access_token) {
         localStorage.setItem('access_token', res.access_token);
       }
+      dispatch(setUser(res.user));
       message.success('Đăng nhập thành công');
-      window.location.href = '/';
+      navigate('/', { replace: true });
     } catch (e: any) {
       message.error(e?.message || 'Sai email hoặc mật khẩu');
     } finally {

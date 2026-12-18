@@ -94,7 +94,13 @@ apiClient.interceptors.response.use(
       }
     }
 
-    if (err.response?.status === 401 && window.location.pathname !== '/login') {
+    if (
+      err.response?.status === 401 &&
+      !originalRequest?.url?.includes('/auth/login') &&
+      !originalRequest?.url?.includes('/auth/refresh') &&
+      !originalRequest?.url?.includes('/auth/logout') &&
+      window.location.pathname !== '/login'
+    ) {
       localStorage.removeItem('user');
       localStorage.removeItem('access_token');
       window.location.href = '/login';

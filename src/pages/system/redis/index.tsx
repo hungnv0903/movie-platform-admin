@@ -116,7 +116,7 @@ export default function RedisPage() {
         <Card className="glass-panel border-0 shadow-none">
           <div className="text-xs text-cyan-400/80 font-semibold uppercase">Tỷ lệ Trúng Cache</div>
           <div className="text-2xl font-black text-cyan-400 mt-2">
-            {info?.hit_rate !== undefined ? `${info.hit_rate}%` : '100%'}
+            {!isInfoLoading && info?.hit_rate !== undefined ? `${info.hit_rate}%` : '—'}
           </div>
           <div className="text-[11px] text-slate-400 mt-1">Hits: {info?.keyspace_hits || 0} | Misses: {info?.keyspace_misses || 0}</div>
         </Card>

@@ -3,8 +3,6 @@ import { Card, Button, Space, Tag } from 'antd';
 import {
   Film,
   Users,
-  Tags,
-  Globe2,
   Bot,
   AlertCircle,
   Eye,
@@ -31,8 +29,6 @@ import { useCountries } from '@hooks/useCountries';
 import { useCrawlerDashboard } from '@hooks/useCrawler';
 import { useFilmReports } from '@hooks/useFilmReports';
 
-const COLORS = ['#8b5cf6', '#ec4899', '#06b6d4', '#10b981', '#f59e0b', '#6366f1'];
-
 export default function Dashboard() {
   const { data: filmsData, isLoading: isFilmsLoading } = useFilms({ limit: 10 });
   const { data: actorsData } = useActors(1, 1);
@@ -47,15 +43,15 @@ export default function Dashboard() {
   const totalUsers = usersData?.total || 0;
   const pendingReports = reportsData?.total || 0;
 
-  // Chart 1: Phim mới cập nhật và lượt view mẫu
+  // Chart 1: Phim mới cập nhật và lượt view thực tế
   const recentFilmsChart = (filmsData?.items || []).slice(0, 6).map((f) => ({
     name: f.name.length > 15 ? f.name.slice(0, 15) + '...' : f.name,
-    view: f.view || 100,
+    view: f.view || 0,
   }));
 
   // Chart 2: Tỷ lệ Crawl
   const crawlStatsData = [
-    { name: 'Thành công', value: crawlDash?.successful || 10 },
+    { name: 'Thành công', value: crawlDash?.successful || 0 },
     { name: 'Thất bại', value: crawlDash?.failed || 0 },
   ];
 
@@ -206,6 +202,16 @@ export default function Dashboard() {
             <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Thành công ({crawlDash?.successful || 0})</span>
             <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Thất bại ({crawlDash?.failed || 0})</span>
           </div>
+          {(crawlDash?.avgDurationMs !== undefined || crawlDash?.maxDurationMs !== undefined) && (
+            <div className="flex justify-center gap-4 text-[11px] text-violet-300/80 mt-2 pt-2 border-t border-violet-500/10">
+              {crawlDash?.avgDurationMs !== undefined && (
+                <span>TB: <strong className="text-white">{(crawlDash.avgDurationMs / 1000).toFixed(2)}s</strong></span>
+              )}
+              {crawlDash?.maxDurationMs !== undefined && (
+                <span>Max: <strong className="text-white">{(crawlDash.maxDurationMs / 1000).toFixed(2)}s</strong></span>
+              )}
+            </div>
+          )}
         </Card>
       </div>
 

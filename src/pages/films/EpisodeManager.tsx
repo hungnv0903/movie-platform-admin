@@ -11,6 +11,7 @@ import {
   Typography,
   Tag,
   Tooltip,
+  Radio,
 } from 'antd';
 import {
   PlusOutlined,
@@ -34,6 +35,7 @@ export default function EpisodeManager({ value = [], onChange }: EpisodeManagerP
   const [activeServerKey, setActiveServerKey] = useState<string>('0');
   const [batchModalOpen, setBatchModalOpen] = useState(false);
   const [batchText, setBatchText] = useState('');
+  const [batchMode, setBatchMode] = useState<'append' | 'replace'>('append');
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
   const [previewEpisode, setPreviewEpisode] = useState<EpisodeData | null>(null);
 
@@ -145,20 +147,30 @@ export default function EpisodeManager({ value = [], onChange }: EpisodeManagerP
             link_embed: item.link_embed || item.embed || '',
           }));
 
+          const existing = currentServer?.server_data || [];
+          const nextEpisodes =
+            batchMode === 'append' ? [...existing, ...formatted] : formatted;
+
           const updated = [...servers];
           updated[currentServerIndex] = {
             ...currentServer,
-            server_data: formatted,
+            server_data: nextEpisodes,
           };
           updateServers(updated);
           setBatchModalOpen(false);
           setBatchText('');
-          message.success(`Đã nhập thành công ${formatted.length} tập phim!`);
+          message.success(
+            batchMode === 'append'
+              ? `Đã nối thêm ${formatted.length} tập phim (tổng ${nextEpisodes.length} tập)!`
+              : `Đã thay thế bằng ${formatted.length} tập phim!`
+          );
           return;
         }
       }
 
       const lines = batchText.split('\n').map((l) => l.trim()).filter(Boolean);
+      const existing = currentServer?.server_data || [];
+      const offset = batchMode === 'append' ? existing.length : 0;
       const generated: EpisodeData[] = lines.map((line, idx) => {
         const parts = line.split('|').map((p) => p.trim());
         if (parts.length >= 3) {
@@ -176,7 +188,7 @@ export default function EpisodeManager({ value = [], onChange }: EpisodeManagerP
             link_embed: '',
           };
         } else {
-          const num = idx + 1;
+          const num = offset + idx + 1;
           const name = num < 10 ? `Tập 0${num}` : `Tập ${num}`;
           return {
             name,
@@ -187,15 +199,22 @@ export default function EpisodeManager({ value = [], onChange }: EpisodeManagerP
         }
       });
 
+      const nextEpisodes =
+        batchMode === 'append' ? [...existing, ...generated] : generated;
+
       const updated = [...servers];
       updated[currentServerIndex] = {
         ...currentServer,
-        server_data: generated,
+        server_data: nextEpisodes,
       };
       updateServers(updated);
       setBatchModalOpen(false);
       setBatchText('');
-      message.success(`Đã nhập nhanh ${generated.length} tập phim!`);
+      message.success(
+        batchMode === 'append'
+          ? `Đã nối thêm ${generated.length} tập phim (tổng ${nextEpisodes.length} tập)!`
+          : `Đã thay thế bằng ${generated.length} tập phim!`
+      );
     } catch (err: any) {
       message.error('Lỗi khi phân tích dữ liệu: ' + err.message);
     }
@@ -382,6 +401,24 @@ export default function EpisodeManager({ value = [], onChange }: EpisodeManagerP
         width={600}
       >
         <div className="space-y-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-violet-950/30 border border-violet-500/20">
+            <span className="text-xs text-slate-200 font-medium">Chế độ nhập:</span>
+            <Radio.Group
+              value={batchMode}
+              onChange={(e) => setBatchMode(e.target.value)}
+              optionType="button"
+              buttonStyle="solid"
+              size="small"
+            >
+              <Radio.Button value="append">Nối thêm (Append)</Radio.Button>
+              <Radio.Button value="replace">Thay thế toàn bộ (Replace)</Radio.Button>
+            </Radio.Group>
+          </div>
+          {batchMode === 'replace' && (currentServer?.server_data?.length || 0) > 0 && (
+            <div className="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-1.5">
+              Cảnh báo: {currentServer.server_data.length} tập hiện có của máy chủ này sẽ bị ghi đè hoàn toàn.
+            </div>
+          )}
           <Typography.Paragraph className="text-xs text-slate-300 mb-0">
             Dán danh sách tập: <code className="text-violet-300">Tên tập | Link M3U8 | Link Embed</code> hoặc JSON Array.
           </Typography.Paragraph>

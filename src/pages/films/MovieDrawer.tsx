@@ -292,12 +292,18 @@ export default function MovieDrawer({
           </Form.Item>
         </Col>
         <Col span={12}>
-          <div className="pt-6 flex flex-wrap gap-4">
+          <div className="pt-6 flex flex-wrap gap-3">
             <Form.Item name="is_public" valuePropName="checked" className="mb-0">
               <Switch checkedChildren="Công khai" unCheckedChildren="Ẩn" />
             </Form.Item>
             <Form.Item name="chieurap" valuePropName="checked" className="mb-0">
               <Switch checkedChildren="Chiếu rạp" unCheckedChildren="Thường" />
+            </Form.Item>
+            <Form.Item name="sub_docquyen" valuePropName="checked" className="mb-0">
+              <Switch checkedChildren="Sub độc quyền" unCheckedChildren="Sub thường" />
+            </Form.Item>
+            <Form.Item name="is_copyright" valuePropName="checked" className="mb-0">
+              <Switch checkedChildren="Bản quyền" unCheckedChildren="Chưa bản quyền" />
             </Form.Item>
           </div>
         </Col>

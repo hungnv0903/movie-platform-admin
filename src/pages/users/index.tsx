@@ -21,8 +21,8 @@ import {
   EditOutlined,
   DeleteOutlined,
   ReloadOutlined,
+  ExportOutlined,
 } from '@ant-design/icons';
-import { ShieldCheck } from 'lucide-react';
 import {
   useUsers,
   useCreateUser,
@@ -30,6 +30,8 @@ import {
   useDeleteUser,
 } from '@hooks/useUsers';
 import { useDebounce } from '@hooks/useDebounce';
+import { exportUsersToExcel } from '@utils/exportExcel';
+import { apiClient } from '@services/apiClient';
 import { User } from '@types';
 
 export default function UsersPage() {
@@ -39,6 +41,7 @@ export default function UsersPage() {
   const debouncedKeyword = useDebounce(keyword, 400);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
   const [form] = Form.useForm();
 
   useEffect(() => {
@@ -98,6 +101,41 @@ export default function UsersPage() {
     }
   };
 
+  const handleToggleActive = async (user: User, isActive: boolean) => {
+    try {
+      await updateMutation.mutateAsync({ id: user._id, data: { is_active: isActive } });
+      message.success(isActive ? `Đã mở khóa tài khoản ${user.username}` : `Đã khóa tài khoản ${user.username}`);
+    } catch (err: any) {
+      message.error(err?.message || 'Không thể cập nhật trạng thái tài khoản');
+    }
+  };
+
+  const handleExportExcel = async () => {
+    try {
+      setIsExporting(true);
+      message.loading({ content: 'Đang tải danh sách người dùng để xuất Excel...', key: 'export-users' });
+      const res: any = await apiClient.get('/users', {
+        params: { page: 1, limit: 2000, search: debouncedKeyword || undefined },
+      });
+      const list: User[] = res?.data || res?.items || users;
+      if (list.length === 0) {
+        message.warning({ content: 'Không có dữ liệu người dùng để xuất!', key: 'export-users' });
+        return;
+      }
+      exportUsersToExcel(list, `techfilm_nguoi_dung_${Date.now()}.xlsx`);
+      message.success({ content: `Đã xuất ${list.length} người dùng ra file Excel!`, key: 'export-users' });
+    } catch {
+      if (users.length > 0) {
+        exportUsersToExcel(users, `techfilm_nguoi_dung_${Date.now()}.xlsx`);
+        message.success({ content: `Đã xuất ${users.length} người dùng ra file Excel!`, key: 'export-users' });
+      } else {
+        message.error({ content: 'Không thể xuất file Excel', key: 'export-users' });
+      }
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -108,9 +146,17 @@ export default function UsersPage() {
           </h1>
           <p className="text-xs text-violet-300/60 mt-0.5">Tổng số {total} tài khoản hệ thống</p>
         </div>
-        <Space>
+        <Space wrap>
           <Button icon={<ReloadOutlined className={`w-4 h-4 ${isFetching ? 'animate-spin' : ''}`} />} onClick={() => refetch()}>
             Làm mới
+          </Button>
+          <Button
+            icon={<ExportOutlined />}
+            loading={isExporting}
+            onClick={handleExportExcel}
+            className="border-violet-500/30 text-slate-300 hover:text-white"
+          >
+            Xuất Excel
           </Button>
           <Button type="primary" icon={<PlusOutlined className="w-4 h-4" />} onClick={handleOpenAdd} className="bg-violet-600">
             Thêm người dùng
@@ -173,9 +219,7 @@ export default function UsersPage() {
                 <Switch
                   size="small"
                   checked={record.is_active !== false}
-                  onChange={(checked) =>
-                    updateMutation.mutate({ id: record._id, data: { is_active: checked } })
-                  }
+                  onChange={(checked) => handleToggleActive(record, checked)}
                   checkedChildren="Hoạt động"
                   unCheckedChildren="Khóa"
                 />

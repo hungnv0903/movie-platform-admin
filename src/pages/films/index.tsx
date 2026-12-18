@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useDebounce } from '@hooks/useDebounce';
 import {
   Button,
@@ -13,6 +14,7 @@ import {
   message,
   Tooltip,
   Image,
+  Dropdown,
 } from 'antd';
 import {
   PlusOutlined,
@@ -28,8 +30,9 @@ import {
 import { useFilms, useDeleteFilm, useUpdateFilm } from '@hooks/useFilms';
 import { useCategories } from '@hooks/useCategories';
 import { useCountries } from '@hooks/useCountries';
-import { Movie } from '@types';
+import { Movie, PaginatedResponse } from '@types';
 import { exportMoviesToExcel } from '@utils/exportExcel';
+import { apiClient } from '@services/apiClient';
 import MovieDrawer from './MovieDrawer';
 
 const TYPE_LABELS: Record<string, { label: string; color: string }> = {
@@ -46,9 +49,10 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
 };
 
 export default function FilmsPage() {
+  const [searchParams] = useSearchParams();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const [searchKeyword, setSearchKeyword] = useState('');
+  const [searchKeyword, setSearchKeyword] = useState(() => searchParams.get('keyword') || '');
   const [actorKeyword, setActorKeyword] = useState('');
   const debouncedSearchKeyword = useDebounce(searchKeyword, 400);
   const debouncedActorKeyword = useDebounce(actorKeyword, 400);
@@ -57,7 +61,17 @@ export default function FilmsPage() {
   const [selectedCountry, setSelectedCountry] = useState<string | undefined>();
   const [selectedType, setSelectedType] = useState<string | undefined>();
   const [selectedStatus, setSelectedStatus] = useState<string | undefined>();
-  const [selectedPublic, setSelectedPublic] = useState<boolean | undefined>();
+  const [selectedPublic, setSelectedPublic] = useState<'all' | 'true' | 'false'>('all');
+  const [isExportingAll, setIsExportingAll] = useState(false);
+
+  // Sync keyword if navigated with ?keyword=...
+  useEffect(() => {
+    const kw = searchParams.get('keyword');
+    if (kw !== null && kw !== searchKeyword) {
+      setSearchKeyword(kw);
+      setPage(1);
+    }
+  }, [searchParams]);
 
   // Reset to page 1 whenever debounced search filters change
   useEffect(() => {
@@ -137,6 +151,37 @@ export default function FilmsPage() {
     message.success('Đã xuất file Excel!');
   };
 
+  const handleExportAllExcel = async () => {
+    try {
+      setIsExportingAll(true);
+      message.loading({ content: 'Đang tải tối đa 500 phim để xuất Excel...', key: 'export-films-all' });
+      const res = await apiClient.get<any, PaginatedResponse<Movie>>('/movies', {
+        params: {
+          page: 1,
+          limit: 500,
+          keyword: debouncedSearchKeyword || undefined,
+          actor: debouncedActorKeyword || undefined,
+          category: selectedCategory || undefined,
+          country: selectedCountry || undefined,
+          type: selectedType || undefined,
+          status: selectedStatus || undefined,
+          is_public: selectedPublic,
+        },
+      });
+      const list = res?.items || movies;
+      if (list.length === 0) {
+        message.warning({ content: 'Không có dữ liệu phim để xuất!', key: 'export-films-all' });
+        return;
+      }
+      exportMoviesToExcel(list, `techfilm_movies_all_${Date.now()}.xlsx`);
+      message.success({ content: `Đã xuất ${list.length} phim ra file Excel!`, key: 'export-films-all' });
+    } catch (err: any) {
+      message.error({ content: err?.message || 'Không thể xuất file Excel', key: 'export-films-all' });
+    } finally {
+      setIsExportingAll(false);
+    }
+  };
+
   const handleResetFilters = () => {
     setSearchKeyword('');
     setActorKeyword('');
@@ -144,7 +189,7 @@ export default function FilmsPage() {
     setSelectedCountry(undefined);
     setSelectedType(undefined);
     setSelectedStatus(undefined);
-    setSelectedPublic(undefined);
+    setSelectedPublic('all');
     setPage(1);
   };
 
@@ -323,13 +368,30 @@ export default function FilmsPage() {
           >
             Làm mới
           </Button>
-          <Button
-            icon={<ExportOutlined />}
-            onClick={handleExportExcel}
-            className="border-violet-500/30 text-slate-300 hover:text-white"
+          <Dropdown
+            menu={{
+              items: [
+                {
+                  key: 'page',
+                  label: `Xuất trang hiện tại (${movies.length} phim)`,
+                  onClick: handleExportExcel,
+                },
+                {
+                  key: 'all',
+                  label: 'Xuất tất cả (tối đa 500 phim)',
+                  onClick: handleExportAllExcel,
+                },
+              ],
+            }}
           >
-            Xuất Excel
-          </Button>
+            <Button
+              icon={<ExportOutlined />}
+              loading={isExportingAll}
+              className="border-violet-500/30 text-slate-300 hover:text-white"
+            >
+              Xuất Excel
+            </Button>
+          </Dropdown>
           <Button
             type="primary"
             icon={<PlusOutlined />}
@@ -343,7 +405,7 @@ export default function FilmsPage() {
 
       {/* Filter Bar */}
       <Card className="glass-panel border-0 shadow-none">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3">
           <Input
             placeholder="Tìm theo tên / slug..."
             prefix={<SearchOutlined className="text-violet-400" />}
@@ -419,6 +481,20 @@ export default function FilmsPage() {
               { value: 'completed', label: 'Hoàn thành' },
               { value: 'ongoing', label: 'Đang chiếu' },
               { value: 'trailer', label: 'Sắp chiếu' },
+            ]}
+          />
+
+          <Select
+            placeholder="Hiển thị"
+            value={selectedPublic}
+            onChange={(v) => {
+              setSelectedPublic(v);
+              setPage(1);
+            }}
+            options={[
+              { value: 'all', label: 'Tất cả hiển thị' },
+              { value: 'true', label: 'Công khai' },
+              { value: 'false', label: 'Ẩn' },
             ]}
           />
 
