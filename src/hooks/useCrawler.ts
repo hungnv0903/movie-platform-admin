@@ -10,8 +10,24 @@ export function useCrawlerHistory(page = 1, limit = 20) {
   });
 }
 
+export interface CrawlerDashboardStats {
+  totalHistory?: number;
+  totalRuns?: number;
+  totalTasks?: number;
+  totalMovies?: number;
+  successCount?: number;
+  successful?: number;
+  failedCount?: number;
+  failed?: number;
+  successRate?: number;
+  avgDurationMs?: number;
+  maxDurationMs?: number;
+  recentFailures?: CrawlerHistory[];
+  [key: string]: unknown;
+}
+
 export function useCrawlerDashboard() {
-  return useQuery<any>({
+  return useQuery<CrawlerDashboardStats>({
     queryKey: ['crawler-dashboard'],
     queryFn: () => apiClient.get('/crawler-history/dashboard'),
     staleTime: 60 * 1000,

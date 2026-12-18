@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@services/apiClient';
-import { Comment, RatingItem, PaginatedResponse } from '@types';
+import { Comment, RatingItem } from '@types';
 
 export function useComments(filters: {
   page?: number;

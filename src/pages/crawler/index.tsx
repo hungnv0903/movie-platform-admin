@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { getErrorMessage } from '@utils/error';
 import {
   Button,
   Card,
@@ -53,7 +54,8 @@ export default function CrawlPage() {
   const syncMovieMutation = useSyncMovieDetail();
   const syncTaxonomiesMutation = useSyncTaxonomies();
 
-  const historyItems = data?.data || (data as any)?.items || [];
+  const historyItems: CrawlerHistory[] =
+    data?.data || (data as { items?: CrawlerHistory[] } | undefined)?.items || [];
   const total = data?.total || 0;
 
   const handleSyncRecentRange = async () => {
@@ -109,8 +111,8 @@ export default function CrawlPage() {
       await syncMovieMutation.mutateAsync(singleMovieSlug.trim());
       message.success(`Đã kích hoạt crawl phim ${singleMovieSlug}!`);
       setSingleMovieSlug('');
-    } catch (err: any) {
-      message.error(err?.message || 'Có lỗi khi crawl phim');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Có lỗi khi crawl phim'));
     }
   };
 
@@ -118,8 +120,8 @@ export default function CrawlPage() {
     try {
       await syncTaxonomiesMutation.mutateAsync();
       message.success('Đã đồng bộ thể loại và quốc gia thành công!');
-    } catch (err: any) {
-      message.error(err?.message || 'Có lỗi khi đồng bộ danh mục');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Có lỗi khi đồng bộ danh mục'));
     }
   };
 

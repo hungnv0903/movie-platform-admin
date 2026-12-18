@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { getErrorMessage } from '@utils/error';
 import {
   Drawer,
   Form,
@@ -60,8 +61,8 @@ export default function MovieDrawer({
           origin_name: movie.origin_name || '',
           type: movie.type || 'phim-bo',
           status: movie.status || 'completed',
-          category: movie.category?.map((c: any) => c._id || c) || [],
-          country: movie.country?.map((c: any) => c._id || c) || [],
+          category: movie.category?.map((c) => (typeof c === 'string' ? c : c._id)) || [],
+          country: movie.country?.map((c) => (typeof c === 'string' ? c : c._id)) || [],
           year: movie.year || new Date().getFullYear(),
           time: movie.time || '',
           quality: movie.quality || 'HD',
@@ -129,8 +130,8 @@ export default function MovieDrawer({
 
       onSuccess?.();
       onClose();
-    } catch (err: any) {
-      message.error(err?.message || 'Có lỗi xảy ra khi lưu phim!');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Có lỗi xảy ra khi lưu phim!'));
     }
   };
 

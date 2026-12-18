@@ -4,6 +4,7 @@ import { TagsOutlined, PlusOutlined, SearchOutlined, EditOutlined, DeleteOutline
 import { useCategories, useCreateCategory, useUpdateCategory, useDeleteCategory } from '@hooks/useCategories';
 import { useDebounce } from '@hooks/useDebounce';
 import { Category } from '@types';
+import { getErrorMessage } from '@utils/error';
 import { slugify } from '@utils/slugify';
 
 export default function CategoriesPage() {
@@ -58,8 +59,8 @@ export default function CategoriesPage() {
       }
       setModalOpen(false);
       refetch();
-    } catch (err: any) {
-      message.error(err?.message || 'Có lỗi xảy ra!');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Có lỗi xảy ra!'));
     }
   };
 
@@ -67,8 +68,8 @@ export default function CategoriesPage() {
     try {
       await deleteMutation.mutateAsync(id);
       message.success('Đã xóa thể loại!');
-    } catch (err: any) {
-      message.error(err?.message || 'Không thể xóa');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Không thể xóa'));
     }
   };
 

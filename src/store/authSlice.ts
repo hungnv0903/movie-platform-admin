@@ -1,7 +1,8 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+import { User } from '@types';
 
 interface AuthState {
-  user: any;
+  user: User | null;
   isAuthenticated: boolean;
 }
 
@@ -27,7 +28,7 @@ const authSlice = createSlice({
   name: 'auth',
   initialState: initial,
   reducers: {
-    setUser: (s, a: PayloadAction<any>) => {
+    setUser: (s, a: PayloadAction<User>) => {
       s.user = a.payload;
       s.isAuthenticated = true;
       localStorage.setItem('user', JSON.stringify(a.payload));

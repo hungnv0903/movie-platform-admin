@@ -12,7 +12,7 @@ export function useRoles() {
   return useQuery<Role[]>({
     queryKey: ['roles'],
     queryFn: async () => {
-      const res: any = await apiClient.get('/permissions/roles');
+      const res = await apiClient.get<unknown, Role[] | { items?: Role[]; data?: Role[] }>('/permissions/roles');
       if (Array.isArray(res)) return res;
       if (Array.isArray(res?.items)) return res.items;
       if (Array.isArray(res?.data)) return res.data;
@@ -23,7 +23,7 @@ export function useRoles() {
 }
 
 export function useAvailablePermissions() {
-  return useQuery<any>({
+  return useQuery<unknown>({
     queryKey: ['available-permissions'],
     queryFn: () => apiClient.get('/permissions/available-list'),
     staleTime: 10 * 60 * 1000,

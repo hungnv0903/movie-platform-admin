@@ -2,7 +2,7 @@ import * as XLSX from 'xlsx';
 import { Movie, Actor, User, FilmReport } from '@types';
 
 function writeExcelSheet(
-  data: Record<string, any>[],
+  data: Record<string, unknown>[],
   sheetName: string,
   fileName: string
 ) {
@@ -37,8 +37,8 @@ export function exportMoviesToExcel(movies: Movie[], fileName = 'danh_sach_phim.
     'Chất lượng': m.quality || '',
     'Ngôn ngữ': m.lang || '',
     'Lượt xem': m.view || 0,
-    'Thể loại': m.category?.map((c: any) => c.name || c).join(', ') || '',
-    'Quốc gia': m.country?.map((c: any) => c.name || c).join(', ') || '',
+    'Thể loại': m.category?.map((c) => (typeof c === 'string' ? c : c.name)).join(', ') || '',
+    'Quốc gia': m.country?.map((c) => (typeof c === 'string' ? c : c.name)).join(', ') || '',
     'Công khai': m.is_public ? 'Có' : 'Không',
     'Ngày tạo': m.createdAt ? new Date(m.createdAt).toLocaleDateString('vi-VN') : '',
   }));

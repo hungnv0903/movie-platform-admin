@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getErrorMessage } from '@utils/error';
 import {
   Card,
   Table,
@@ -105,9 +106,9 @@ export default function AvatarsPage() {
         message.success('Đã thêm loại avatar mới!');
       }
       setTypeModalOpen(false);
-    } catch (err: any) {
-      if (err?.errorFields) return;
-      message.error(err?.message || 'Có lỗi xảy ra');
+    } catch (err: unknown) {
+      if (err && typeof err === 'object' && 'errorFields' in err) return;
+      message.error(getErrorMessage(err, 'Có lỗi xảy ra'));
     }
   };
 
@@ -115,8 +116,8 @@ export default function AvatarsPage() {
     try {
       await deleteTypeMutation.mutateAsync(id);
       message.success('Đã xóa loại avatar và ảnh liên quan!');
-    } catch (err: any) {
-      message.error(err?.message || 'Không thể xóa');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Không thể xóa'));
     }
   };
 
@@ -159,9 +160,9 @@ export default function AvatarsPage() {
         message.success('Đã thêm avatar mới vào kho!');
       }
       setImageModalOpen(false);
-    } catch (err: any) {
-      if (err?.errorFields) return;
-      message.error(err?.message || 'Có lỗi xảy ra');
+    } catch (err: unknown) {
+      if (err && typeof err === 'object' && 'errorFields' in err) return;
+      message.error(getErrorMessage(err, 'Có lỗi xảy ra'));
     }
   };
 
@@ -169,8 +170,8 @@ export default function AvatarsPage() {
     try {
       await deleteImageMutation.mutateAsync(id);
       message.success('Đã xóa avatar khỏi kho!');
-    } catch (err: any) {
-      message.error(err?.message || 'Không thể xóa');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Không thể xóa'));
     }
   };
 

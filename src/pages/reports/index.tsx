@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getErrorMessage } from '@utils/error';
 import { Link } from 'react-router-dom';
 import { Card, Table, Tag, Button, Space, Select, Popconfirm, message, Image } from 'antd';
 import {
@@ -44,8 +45,8 @@ export default function ReportsPage() {
     try {
       await updateStatusMutation.mutateAsync({ id, status: newStatus });
       message.success('Đã cập nhật trạng thái báo cáo!');
-    } catch (err: any) {
-      message.error(err?.message || 'Có lỗi xảy ra!');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Có lỗi xảy ra!'));
     }
   };
 
@@ -53,8 +54,8 @@ export default function ReportsPage() {
     try {
       await deleteMutation.mutateAsync(id);
       message.success('Đã xóa báo cáo!');
-    } catch (err: any) {
-      message.error(err?.message || 'Không thể xóa');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Không thể xóa'));
     }
   };
 

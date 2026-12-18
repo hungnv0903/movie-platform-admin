@@ -4,6 +4,7 @@ import { DatabaseOutlined, SearchOutlined, DeleteOutlined, ReloadOutlined, Clear
 import { useRedisInfo, useRedisKeys, useDeleteRedisKeys, useFlushRedis } from '@hooks/useRedis';
 import { useDebounce } from '@hooks/useDebounce';
 import { RedisKeyItem } from '@types';
+import { getErrorMessage } from '@utils/error';
 
 export default function RedisPage() {
   const [patternInput, setPatternInput] = useState('*');
@@ -25,14 +26,12 @@ export default function RedisPage() {
 
   const keyList: RedisKeyItem[] = useMemo(() => {
     if (!keysData) return [];
-    const list = Array.isArray(keysData)
+    const list: Array<string | RedisKeyItem> = Array.isArray(keysData)
       ? keysData
-      : Array.isArray((keysData as any)?.keys)
-        ? (keysData as any).keys
+      : Array.isArray((keysData as unknown as { keys?: Array<string | RedisKeyItem> })?.keys)
+        ? (keysData as unknown as { keys: Array<string | RedisKeyItem> }).keys
         : [];
-    return list.map((item: any) =>
-      typeof item === 'string' ? { key: item } : item
-    );
+    return list.map((item) => (typeof item === 'string' ? { key: item } : item));
   }, [keysData]);
 
   const handleSearch = () => {
@@ -46,8 +45,8 @@ export default function RedisPage() {
       await deleteKeysMutation.mutateAsync(selectedKeys as string[]);
       message.success(`Đã xóa ${selectedKeys.length} key được chọn!`);
       setSelectedKeys([]);
-    } catch (err: any) {
-      message.error(err?.message || 'Có lỗi khi xóa key');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Có lỗi khi xóa key'));
     }
   };
 
@@ -56,8 +55,8 @@ export default function RedisPage() {
       await flushMutation.mutateAsync();
       message.success('Đã xóa sạch toàn bộ Redis cache!');
       setSelectedKeys([]);
-    } catch (err: any) {
-      message.error(err?.message || 'Có lỗi khi xóa toàn bộ cache');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Có lỗi khi xóa toàn bộ cache'));
     }
   };
 

@@ -109,7 +109,7 @@ export interface CrawlerHistory {
   failedCount?: number;
   duration_ms?: number;
   message?: string;
-  details?: any;
+  details?: unknown;
   error?: string;
   createdAt: string;
   updatedAt: string;
@@ -117,7 +117,7 @@ export interface CrawlerHistory {
 
 export interface FilmReport {
   _id: string;
-  user_id?: any;
+  user_id?: string | User | null;
   movie_id: string | Movie;
   movie_slug?: string;
   episode_slug?: string;
@@ -189,7 +189,7 @@ export interface RedisInfo {
   hit_rate?: number;
   keyspace_hits?: number;
   keyspace_misses?: number;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface Role {

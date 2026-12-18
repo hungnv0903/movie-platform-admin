@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getErrorMessage } from '@utils/error';
 import {
   Card,
   Table,
@@ -97,8 +98,8 @@ export default function CommentsPage() {
       const nextStatus = !comment.is_approved;
       await updateStatusMutation.mutateAsync({ id: comment._id, is_approved: nextStatus });
       message.success(nextStatus ? 'Đã duyệt bình luận hiển thị!' : 'Đã ẩn bình luận!');
-    } catch (err: any) {
-      message.error(err?.message || 'Không thể cập nhật trạng thái');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Không thể cập nhật trạng thái'));
     }
   };
 
@@ -106,8 +107,8 @@ export default function CommentsPage() {
     try {
       await deleteCommentMutation.mutateAsync(id);
       message.success('Đã xóa bình luận thành công!');
-    } catch (err: any) {
-      message.error(err?.message || 'Không thể xóa bình luận');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Không thể xóa bình luận'));
     }
   };
 
@@ -115,8 +116,8 @@ export default function CommentsPage() {
     try {
       await deleteRatingMutation.mutateAsync(id);
       message.success('Đã xóa đánh giá thành công!');
-    } catch (err: any) {
-      message.error(err?.message || 'Không thể xóa đánh giá');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Không thể xóa đánh giá'));
     }
   };
 

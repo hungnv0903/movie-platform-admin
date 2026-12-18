@@ -33,6 +33,8 @@ import { useCountries } from '@hooks/useCountries';
 import { Movie, PaginatedResponse } from '@types';
 import { exportMoviesToExcel } from '@utils/exportExcel';
 import { apiClient } from '@services/apiClient';
+import { getErrorMessage } from '@utils/error';
+import type { ColumnsType } from 'antd/es/table';
 import MovieDrawer from './MovieDrawer';
 
 const TYPE_LABELS: Record<string, { label: string; color: string }> = {
@@ -67,8 +69,8 @@ export default function FilmsPage() {
   // Sync keyword if navigated with ?keyword=...
   useEffect(() => {
     const kw = searchParams.get('keyword');
-    if (kw !== null && kw !== searchKeyword) {
-      setSearchKeyword(kw);
+    if (kw !== null) {
+      setSearchKeyword((prev) => (prev === kw ? prev : kw));
       setPage(1);
     }
   }, [searchParams]);
@@ -125,8 +127,8 @@ export default function FilmsPage() {
     try {
       await deleteMutation.mutateAsync(id);
       message.success('Đã xóa phim thành công!');
-    } catch (err: any) {
-      message.error(err?.message || 'Không thể xóa phim');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Không thể xóa phim'));
     }
   };
 
@@ -137,7 +139,7 @@ export default function FilmsPage() {
         data: { is_public: isPublic },
       });
       message.success(`Đã cập nhật: ${isPublic ? 'Công khai' : 'Ẩn'}`);
-    } catch (err: any) {
+    } catch (_err: unknown) {
       message.error('Không thể cập nhật trạng thái');
     }
   };
@@ -155,7 +157,7 @@ export default function FilmsPage() {
     try {
       setIsExportingAll(true);
       message.loading({ content: 'Đang tải tối đa 500 phim để xuất Excel...', key: 'export-films-all' });
-      const res = await apiClient.get<any, PaginatedResponse<Movie>>('/movies', {
+      const res = await apiClient.get<unknown, PaginatedResponse<Movie>>('/movies', {
         params: {
           page: 1,
           limit: 500,
@@ -175,8 +177,8 @@ export default function FilmsPage() {
       }
       exportMoviesToExcel(list, `techfilm_movies_all_${Date.now()}.xlsx`);
       message.success({ content: `Đã xuất ${list.length} phim ra file Excel!`, key: 'export-films-all' });
-    } catch (err: any) {
-      message.error({ content: err?.message || 'Không thể xuất file Excel', key: 'export-films-all' });
+    } catch (err: unknown) {
+      message.error({ content: getErrorMessage(err, 'Không thể xuất file Excel'), key: 'export-films-all' });
     } finally {
       setIsExportingAll(false);
     }
@@ -193,12 +195,12 @@ export default function FilmsPage() {
     setPage(1);
   };
 
-  const columns = [
+  const columns: ColumnsType<Movie> = [
     {
       title: 'Phim',
       key: 'movie_info',
       width: 320,
-      render: (_: any, record: Movie) => (
+      render: (_: unknown, record: Movie) => (
         <div className="flex items-center gap-3 min-w-0">
           <Image
             src={record.thumb_url || record.poster_url}
@@ -238,7 +240,7 @@ export default function FilmsPage() {
       title: 'Phân loại',
       key: 'taxonomy',
       width: 170,
-      render: (_: any, record: Movie) => {
+      render: (_: unknown, record: Movie) => {
         const typeInfo = TYPE_LABELS[record.type || ''] || {
           label: record.type || 'N/A',
           color: 'default',
@@ -252,11 +254,15 @@ export default function FilmsPage() {
               {record.chieurap && <Tag color="red" className="text-xs">Chiếu rạp</Tag>}
             </div>
             <div className="flex flex-wrap gap-1">
-              {record.category?.slice(0, 2).map((c: any) => (
-                <Tag key={c._id || c} className="text-[10px] bg-violet-950/50 border-violet-500/20 text-violet-300 mr-0">
-                  {c.name || c}
-                </Tag>
-              ))}
+              {record.category?.slice(0, 2).map((c) => {
+                const key = typeof c === 'string' ? c : c._id;
+                const label = typeof c === 'string' ? c : c.name;
+                return (
+                  <Tag key={key} className="text-[10px] bg-violet-950/50 border-violet-500/20 text-violet-300 mr-0">
+                    {label}
+                  </Tag>
+                );
+              })}
               {(record.category?.length || 0) > 2 && (
                 <Tag className="text-[10px] text-slate-400 mr-0">
                   +{record.category!.length - 2}
@@ -271,7 +277,7 @@ export default function FilmsPage() {
       title: 'Tập & Năm',
       key: 'episodes_info',
       width: 150,
-      render: (_: any, record: Movie) => (
+      render: (_: unknown, record: Movie) => (
         <div className="space-y-1 text-xs">
           <div className="text-slate-200 font-medium truncate">
             {record.episode_current || 'Tập ?'} / {record.episode_total || '?'}
@@ -293,7 +299,7 @@ export default function FilmsPage() {
       title: 'Trạng thái',
       key: 'status',
       width: 130,
-      render: (_: any, record: Movie) => {
+      render: (_: unknown, record: Movie) => {
         const statusInfo = STATUS_LABELS[record.status || ''] || {
           label: record.status || 'Chưa rõ',
           color: 'default',
@@ -322,7 +328,7 @@ export default function FilmsPage() {
       width: 90,
       align: 'center',
       fixed: 'right',
-      render: (_: any, record: Movie) => (
+      render: (_: unknown, record: Movie) => (
         <Space size="small">
           <Tooltip title="Chỉnh sửa chi tiết & tập phim">
             <Button
@@ -509,7 +515,7 @@ export default function FilmsPage() {
         <Table<Movie>
           rowKey="_id"
           dataSource={movies}
-          columns={columns as any}
+          columns={columns}
           loading={isLoading}
           tableLayout="fixed"
           scroll={{ x: 860 }}

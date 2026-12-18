@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getErrorMessage } from '@utils/error';
 import {
   Button,
   Input,
@@ -215,8 +216,8 @@ export default function EpisodeManager({ value = [], onChange }: EpisodeManagerP
           ? `Đã nối thêm ${generated.length} tập phim (tổng ${nextEpisodes.length} tập)!`
           : `Đã thay thế bằng ${generated.length} tập phim!`
       );
-    } catch (err: any) {
-      message.error('Lỗi khi phân tích dữ liệu: ' + err.message);
+    } catch (err: unknown) {
+      message.error('Lỗi khi phân tích dữ liệu: ' + getErrorMessage(err));
     }
   };
 
@@ -286,7 +287,7 @@ export default function EpisodeManager({ value = [], onChange }: EpisodeManagerP
       title: 'Thao tác',
       key: 'actions',
       width: 90,
-      render: (_: any, record: EpisodeData, idx: number) => (
+      render: (_: unknown, record: EpisodeData, idx: number) => (
         <Space size="small">
           <Tooltip title="Xem thử">
             <Button

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { getErrorMessage } from '@utils/error';
 import {
   Card,
   Table,
@@ -42,59 +43,97 @@ interface PermissionGroup {
   items: NormalizedPermission[];
 }
 
-function normalizePermissions(raw: any): PermissionGroup[] {
-  if (!raw) return [];
+type RawPermissionObject = {
+  key?: unknown;
+  code?: unknown;
+  permission?: unknown;
+  name?: unknown;
+  value?: unknown;
+  label?: unknown;
+  description?: unknown;
+  module?: unknown;
+  group?: unknown;
+};
 
-  const source = Array.isArray(raw)
+type RawPermissionEntry = string | RawPermissionObject;
+
+function toNormalizedPermission(p: RawPermissionEntry): NormalizedPermission | null {
+  if (typeof p === 'string') {
+    return { key: p, label: p };
+  }
+  if (p && typeof p === 'object') {
+    const key = String(p.key || p.code || p.permission || p.name || p.value || '');
+    if (!key) return null;
+    return {
+      key,
+      label: String(p.label || p.description || p.name || key),
+      description: p.description && p.label ? String(p.description) : undefined,
+    };
+  }
+  return null;
+}
+
+function normalizePermissions(raw: unknown): PermissionGroup[] {
+  if (!raw || typeof raw !== 'object') {
+    return Array.isArray(raw) ? [] : [];
+  }
+
+  const rawObj = raw as Record<string, unknown>;
+  const source: unknown = Array.isArray(raw)
     ? raw
-    : Array.isArray(raw?.items)
-      ? raw.items
-      : Array.isArray(raw?.data)
-        ? raw.data
-        : Array.isArray(raw?.permissions)
-          ? raw.permissions
+    : Array.isArray(rawObj.items)
+      ? rawObj.items
+      : Array.isArray(rawObj.data)
+        ? rawObj.data
+        : Array.isArray(rawObj.permissions)
+          ? rawObj.permissions
           : raw;
 
   // Case 1: Array
   if (Array.isArray(source)) {
     // Subcase 1a: Array of grouped objects { module, permissions: [...] }
-    if (source.length > 0 && Array.isArray(source[0]?.permissions)) {
-      return source.map((g: any) => ({
-        module: String(g.module || g.group || g.name || 'Chung'),
-        items: g.permissions.map((p: any) =>
-          typeof p === 'string'
-            ? { key: p, label: p }
-            : {
-                key: String(p.key || p.code || p.name || p.value),
-                label: String(p.label || p.description || p.name || p.key || p.code),
-                description: p.description && p.label ? p.description : undefined,
-              }
-        ),
-      }));
+    const first = source[0] as { permissions?: unknown } | undefined;
+    if (source.length > 0 && first && Array.isArray(first.permissions)) {
+      return source.map((entry) => {
+        const g = entry as {
+          module?: unknown;
+          group?: unknown;
+          name?: unknown;
+          permissions?: RawPermissionEntry[];
+        };
+        const items = (g.permissions || [])
+          .map(toNormalizedPermission)
+          .filter((item): item is NormalizedPermission => item !== null);
+        return {
+          module: String(g.module || g.group || g.name || 'Chung'),
+          items,
+        };
+      });
     }
 
     // Subcase 1b: Flat array of strings or objects
     const map = new Map<string, NormalizedPermission[]>();
-    source.forEach((p: any) => {
+    source.forEach((entry) => {
+      const p = entry as RawPermissionEntry;
       if (typeof p === 'string') {
         const mod = p.includes(':') ? p.split(':')[0] : p.includes('.') ? p.split('.')[0] : 'Chung';
         const list = map.get(mod) || [];
         list.push({ key: p, label: p });
         map.set(mod, list);
       } else if (p && typeof p === 'object') {
-        const key = String(p.key || p.code || p.permission || p.name || p.value || '');
-        if (!key) return;
+        const normalized = toNormalizedPermission(p);
+        if (!normalized) return;
         const mod = String(
           p.module ||
             p.group ||
-            (key.includes(':') ? key.split(':')[0] : key.includes('.') ? key.split('.')[0] : 'Chung')
+            (normalized.key.includes(':')
+              ? normalized.key.split(':')[0]
+              : normalized.key.includes('.')
+                ? normalized.key.split('.')[0]
+                : 'Chung')
         );
         const list = map.get(mod) || [];
-        list.push({
-          key,
-          label: String(p.label || p.description || p.name || key),
-          description: p.description && p.label ? p.description : undefined,
-        });
+        list.push(normalized);
         map.set(mod, list);
       }
     });
@@ -102,20 +141,14 @@ function normalizePermissions(raw: any): PermissionGroup[] {
   }
 
   // Case 2: Record<module, Array<string | obj>>
-  if (typeof source === 'object') {
-    return Object.entries(source)
-      .filter(([, val]) => Array.isArray(val))
-      .map(([module, list]: [string, any]) => ({
+  if (source && typeof source === 'object') {
+    return Object.entries(source as Record<string, unknown>)
+      .filter((entry): entry is [string, RawPermissionEntry[]] => Array.isArray(entry[1]))
+      .map(([module, list]) => ({
         module,
-        items: list.map((p: any) =>
-          typeof p === 'string'
-            ? { key: p, label: p }
-            : {
-                key: String(p.key || p.code || p.name || p.value),
-                label: String(p.label || p.description || p.name || p.key || p.code),
-                description: p.description && p.label ? p.description : undefined,
-              }
-        ),
+        items: list
+          .map(toNormalizedPermission)
+          .filter((item): item is NormalizedPermission => item !== null),
       }));
   }
 
@@ -191,9 +224,9 @@ export default function RolesPage() {
         message.success('Tạo vai trò mới thành công!');
       }
       setModalOpen(false);
-    } catch (err: any) {
-      if (err?.errorFields) return;
-      message.error(err?.message || 'Có lỗi xảy ra khi lưu vai trò!');
+    } catch (err: unknown) {
+      if (err && typeof err === 'object' && 'errorFields' in err) return;
+      message.error(getErrorMessage(err, 'Có lỗi xảy ra khi lưu vai trò!'));
     }
   };
 
@@ -201,8 +234,8 @@ export default function RolesPage() {
     try {
       await deleteMutation.mutateAsync(id);
       message.success('Đã xóa vai trò!');
-    } catch (err: any) {
-      message.error(err?.message || 'Không thể xóa vai trò');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Không thể xóa vai trò'));
     }
   };
 

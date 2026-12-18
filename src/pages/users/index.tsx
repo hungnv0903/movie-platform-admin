@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getErrorMessage } from '@utils/error';
 import {
   Card,
   Table,
@@ -53,7 +54,7 @@ export default function UsersPage() {
   const updateMutation = useUpdateUser();
   const deleteMutation = useDeleteUser();
 
-  const users = data?.data || (data as any)?.items || [];
+  const users: User[] = data?.data || (data as { items?: User[] } | undefined)?.items || [];
   const total = data?.total || 0;
 
   const handleOpenAdd = () => {
@@ -87,8 +88,8 @@ export default function UsersPage() {
       }
       setModalOpen(false);
       refetch();
-    } catch (err: any) {
-      message.error(err?.message || 'Có lỗi xảy ra!');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Có lỗi xảy ra!'));
     }
   };
 
@@ -96,8 +97,8 @@ export default function UsersPage() {
     try {
       await deleteMutation.mutateAsync(id);
       message.success('Đã xóa người dùng!');
-    } catch (err: any) {
-      message.error(err?.message || 'Không thể xóa');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Không thể xóa'));
     }
   };
 
@@ -105,8 +106,8 @@ export default function UsersPage() {
     try {
       await updateMutation.mutateAsync({ id: user._id, data: { is_active: isActive } });
       message.success(isActive ? `Đã mở khóa tài khoản ${user.username}` : `Đã khóa tài khoản ${user.username}`);
-    } catch (err: any) {
-      message.error(err?.message || 'Không thể cập nhật trạng thái tài khoản');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Không thể cập nhật trạng thái tài khoản'));
     }
   };
 
@@ -114,7 +115,7 @@ export default function UsersPage() {
     try {
       setIsExporting(true);
       message.loading({ content: 'Đang tải danh sách người dùng để xuất Excel...', key: 'export-users' });
-      const res: any = await apiClient.get('/users', {
+      const res = await apiClient.get<unknown, { data?: User[]; items?: User[] }>('/users', {
         params: { page: 1, limit: 2000, search: debouncedKeyword || undefined },
       });
       const list: User[] = res?.data || res?.items || users;

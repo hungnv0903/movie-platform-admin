@@ -4,6 +4,7 @@ import { GlobalOutlined, PlusOutlined, SearchOutlined, EditOutlined, DeleteOutli
 import { useCountries, useCreateCountry, useUpdateCountry, useDeleteCountry } from '@hooks/useCountries';
 import { useDebounce } from '@hooks/useDebounce';
 import { Country } from '@types';
+import { getErrorMessage } from '@utils/error';
 import { slugify } from '@utils/slugify';
 
 export default function CountriesPage() {
@@ -58,8 +59,8 @@ export default function CountriesPage() {
       }
       setModalOpen(false);
       refetch();
-    } catch (err: any) {
-      message.error(err?.message || 'Có lỗi xảy ra!');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Có lỗi xảy ra!'));
     }
   };
 
@@ -67,8 +68,8 @@ export default function CountriesPage() {
     try {
       await deleteMutation.mutateAsync(id);
       message.success('Đã xóa quốc gia!');
-    } catch (err: any) {
-      message.error(err?.message || 'Không thể xóa');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Không thể xóa'));
     }
   };
 

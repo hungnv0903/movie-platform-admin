@@ -5,6 +5,8 @@ import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { apiClient } from '@services/apiClient';
 import { setUser } from '@store/authSlice';
+import { getErrorMessage } from '@utils/error';
+import { User } from '@types';
 
 export default function LoginPage() {
   const [loading, setLoading] = useState(false);
@@ -14,7 +16,7 @@ export default function LoginPage() {
   const onFinish = async (values: { email: string; password: string }) => {
     setLoading(true);
     try {
-      const res: any = await apiClient.post('/auth/login', values);
+      const res = await apiClient.post<unknown, { user?: User; access_token?: string }>('/auth/login', values);
       if (!res?.user || res.user.role !== 'admin') {
         localStorage.removeItem('user');
         localStorage.removeItem('access_token');
@@ -28,8 +30,8 @@ export default function LoginPage() {
       dispatch(setUser(res.user));
       message.success('Đăng nhập thành công');
       navigate('/', { replace: true });
-    } catch (e: any) {
-      message.error(e?.message || 'Sai email hoặc mật khẩu');
+    } catch (e: unknown) {
+      message.error(getErrorMessage(e, 'Sai email hoặc mật khẩu'));
     } finally {
       setLoading(false);
     }

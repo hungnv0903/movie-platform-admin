@@ -4,6 +4,7 @@ import { UserOutlined, PlusOutlined, SearchOutlined, EditOutlined, DeleteOutline
 import { useActors, useCreateActor, useUpdateActor, useDeleteActor, useSyncActorAvatars, useSyncSingleActorAvatar } from '@hooks/useActors';
 import { useDebounce } from '@hooks/useDebounce';
 import { Actor, PaginatedResponse } from '@types';
+import { getErrorMessage } from '@utils/error';
 import { slugify } from '@utils/slugify';
 import { exportActorsToExcel } from '@utils/exportExcel';
 import { apiClient } from '@services/apiClient';
@@ -38,10 +39,10 @@ export default function ActorsPage() {
   const handleSyncAvatars = async () => {
     try {
       message.loading({ content: 'Đang cào ảnh đại diện từ TMDB (batch 50)...', key: 'syncing-avatars' });
-      const res: any = await syncAvatarsMutation.mutateAsync({ limit: 50, force: false });
-      if (res?.updated > 0) {
+      const res = await syncAvatarsMutation.mutateAsync({ limit: 50, force: false }) as { updated?: number; totalChecked?: number } | undefined;
+      if ((res?.updated ?? 0) > 0) {
         message.success({
-          content: `Đã cào và cập nhật thành công ${res.updated}/${res.totalChecked ?? 0} ảnh đại diện từ TMDB!`,
+          content: `Đã cào và cập nhật thành công ${res?.updated ?? 0}/${res?.totalChecked ?? 0} ảnh đại diện từ TMDB!`,
           key: 'syncing-avatars',
         });
       } else {
@@ -51,9 +52,9 @@ export default function ActorsPage() {
         });
       }
       refetch();
-    } catch (err: any) {
+    } catch (err: unknown) {
       message.error({
-        content: err?.message || 'Có lỗi xảy ra khi cào ảnh TMDB',
+        content: getErrorMessage(err, 'Có lỗi xảy ra khi cào ảnh TMDB'),
         key: 'syncing-avatars',
       });
     }
@@ -63,7 +64,7 @@ export default function ActorsPage() {
     try {
       setSyncingActorId(actor._id);
       message.loading({ content: `Đang tìm ảnh cho "${actor.name}" trên TMDB...`, key: `sync-${actor._id}` });
-      const res: any = await syncSingleMutation.mutateAsync(actor._id);
+      const res = await syncSingleMutation.mutateAsync(actor._id) as { success?: boolean; message?: string } | undefined;
       if (res?.success) {
         message.success({
           content: res?.message || `Đã cập nhật ảnh TMDB cho "${actor.name}"!`,
@@ -76,9 +77,9 @@ export default function ActorsPage() {
         });
       }
       refetch();
-    } catch (err: any) {
+    } catch (err: unknown) {
       message.error({
-        content: err?.message || 'Lỗi khi đồng bộ ảnh TMDB',
+        content: getErrorMessage(err, 'Lỗi khi đồng bộ ảnh TMDB'),
         key: `sync-${actor._id}`,
       });
     } finally {
@@ -121,8 +122,8 @@ export default function ActorsPage() {
       }
       setModalOpen(false);
       refetch();
-    } catch (err: any) {
-      message.error(err?.message || 'Có lỗi xảy ra!');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Có lỗi xảy ra!'));
     }
   };
 
@@ -130,8 +131,8 @@ export default function ActorsPage() {
     try {
       await deleteMutation.mutateAsync(id);
       message.success('Đã xóa diễn viên!');
-    } catch (err: any) {
-      message.error(err?.message || 'Không thể xóa');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Không thể xóa'));
     }
   };
 
@@ -139,7 +140,7 @@ export default function ActorsPage() {
     try {
       setIsExporting(true);
       message.loading({ content: 'Đang tải dữ liệu xuất Excel...', key: 'exporting' });
-      const res = await apiClient.get<any, PaginatedResponse<Actor>>('/actors', {
+      const res = await apiClient.get<unknown, PaginatedResponse<Actor>>('/actors', {
         params: { page: 1, limit: 5000, keyword: keyword || undefined },
       });
       const exportList = res?.items || actors;
