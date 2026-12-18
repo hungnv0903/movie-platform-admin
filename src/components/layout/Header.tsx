@@ -12,6 +12,7 @@ const pathTitleMap: Record<string, { title: string; subtitle: string }> = {
   '/films/new': { title: 'Thêm phim mới', subtitle: 'Khởi tạo dữ liệu phim và nguồn phát' },
   '/films/edit': { title: 'Chỉnh sửa Phim', subtitle: 'Cập nhật thông tin và tập phim' },
   '/films': { title: 'Quản lý Phim', subtitle: 'Danh sách và thông tin phim' },
+  '/sliders': { title: 'Quản lý Slider', subtitle: 'Cấu hình phim hiển thị trên slider trang chủ' },
   '/actors': { title: 'Quản lý Diễn viên', subtitle: 'Hồ sơ nghệ sĩ & diễn viên' },
   '/metadata/categories': { title: 'Thể loại Phim', subtitle: 'Danh mục phân loại phim' },
   '/metadata/countries': { title: 'Quốc gia', subtitle: 'Danh mục quốc gia sản xuất' },

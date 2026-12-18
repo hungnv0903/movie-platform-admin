@@ -12,6 +12,7 @@ import {
   UserCog,
   Shield,
   MessageSquare,
+  SlidersHorizontal,
   Image as ImageIcon,
 } from 'lucide-react';
 
@@ -24,6 +25,7 @@ const menuGroups = [
     title: 'Quản lý nội dung',
     items: [
       { to: '/films', label: 'Quản lý Phim', icon: Film },
+      { to: '/sliders', label: 'Quản lý Slider', icon: SlidersHorizontal },
       { to: '/actors', label: 'Diễn viên', icon: Users },
       { to: '/metadata/categories', label: 'Thể loại', icon: Tags },
       { to: '/metadata/countries', label: 'Quốc gia', icon: Globe2 },
