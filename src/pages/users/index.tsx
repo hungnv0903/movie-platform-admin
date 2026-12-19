@@ -204,6 +204,34 @@ export default function UsersPage() {
               key: 'email',
             },
             {
+              title: 'Đăng nhập',
+              key: 'auth_providers',
+              render: (_: unknown, record: User) => {
+                const providers = record.auth_providers || [];
+                if (providers.length === 0) {
+                  return <Tag>Local</Tag>;
+                }
+                const colorMap: Record<string, string> = {
+                  google: 'volcano',
+                  facebook: 'blue',
+                  github: 'default',
+                };
+                return (
+                  <Space size={[4, 4]} wrap>
+                    {providers.map((p) => (
+                      <Tag
+                        key={`${p.provider}-${p.provider_id}`}
+                        color={colorMap[p.provider] || 'purple'}
+                        className="capitalize mr-0"
+                      >
+                        {p.provider}
+                      </Tag>
+                    ))}
+                  </Space>
+                );
+              },
+            },
+            {
               title: 'Vai trò',
               dataIndex: 'role',
               key: 'role',

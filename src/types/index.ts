@@ -80,6 +80,13 @@ export interface Movie {
   updatedAt?: string;
 }
 
+export interface AuthProviderInfo {
+  provider: 'google' | 'facebook' | 'github';
+  provider_id: string;
+  email?: string;
+  linked_at?: string;
+}
+
 export interface User {
   _id: string;
   username: string;
@@ -89,6 +96,8 @@ export interface User {
   avatar?: string;
   role: 'user' | 'admin';
   is_active: boolean;
+  email_verified?: boolean;
+  auth_providers?: AuthProviderInfo[];
   createdAt?: string;
   updatedAt?: string;
 }
