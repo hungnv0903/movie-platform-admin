@@ -148,7 +148,7 @@ export default function UsersPage() {
           <p className="text-xs text-violet-300/60 mt-0.5">Tổng số {total} tài khoản hệ thống</p>
         </div>
         <Space wrap>
-          <Button icon={<ReloadOutlined className={`w-4 h-4 ${isFetching ? 'animate-spin' : ''}`} />} onClick={() => refetch()}>
+          <Button icon={<ReloadOutlined spin={isFetching} />} onClick={() => refetch()}>
             Làm mới
           </Button>
           <Button

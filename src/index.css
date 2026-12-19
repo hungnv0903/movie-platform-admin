@@ -201,3 +201,30 @@
   color: #ffffff !important;
 }
 
+/* Violet Dark Skeleton & Spin Overlay */
+.ant-skeleton .ant-skeleton-content .ant-skeleton-title,
+.ant-skeleton .ant-skeleton-content .ant-skeleton-paragraph > li,
+.ant-skeleton .ant-skeleton-avatar,
+.ant-skeleton .ant-skeleton-button,
+.ant-skeleton .ant-skeleton-input {
+  background: linear-gradient(
+    90deg,
+    rgba(139, 92, 246, 0.08) 25%,
+    rgba(168, 85, 247, 0.18) 37%,
+    rgba(139, 92, 246, 0.08) 63%
+  ) !important;
+  background-size: 400% 100% !important;
+}
+
+.ant-spin-nested-loading > div > .ant-spin .ant-spin-dot-item {
+  background-color: #a855f7 !important;
+}
+
+.ant-spin-nested-loading > div > .ant-spin .ant-spin-text {
+  color: #d8b4fe !important;
+}
+
+.ant-spin-blur::after {
+  background: rgba(12, 8, 23, 0.65) !important;
+}
+

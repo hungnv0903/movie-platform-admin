@@ -21,9 +21,9 @@ const UsersPage = lazy(() => import('@pages/users'));
 const RolesPage = lazy(() => import('@pages/roles'));
 const NotFound = lazy(() => import('@pages/not-found'));
 
-function PageFallback() {
+function LoginFallback() {
   return (
-    <div className="flex h-[50vh] w-full items-center justify-center">
+    <div className="flex min-h-screen w-full items-center justify-center bg-[#0c0817]">
       <Spin size="large" />
     </div>
   );
@@ -54,29 +54,34 @@ export default function App() {
   return (
     <ErrorBoundary>
       <AuthRedirect />
-      <Suspense fallback={<PageFallback />}>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route element={<AdminLayout />}>
-            <Route index element={<Dashboard />} />
-            <Route path="films" element={<FilmsPage />} />
-            <Route path="sliders" element={<SlidersPage />} />
-            <Route path="films/new" element={<FilmFormPage />} />
-            <Route path="films/edit/:id" element={<FilmFormPage />} />
-            <Route path="actors" element={<ActorsPage />} />
-            <Route path="metadata/categories" element={<CategoriesPage />} />
-            <Route path="metadata/countries" element={<CountriesPage />} />
-            <Route path="crawler" element={<CrawlPage />} />
-            <Route path="film-reports" element={<ReportsPage />} />
-            <Route path="comments" element={<CommentsPage />} />
-            <Route path="avatars" element={<AvatarsPage />} />
-            <Route path="redis" element={<RedisPage />} />
-            <Route path="users" element={<UsersPage />} />
-            <Route path="roles" element={<RolesPage />} />
-            <Route path="*" element={<NotFound />} />
-          </Route>
-        </Routes>
-      </Suspense>
+      <Routes>
+        <Route
+          path="/login"
+          element={
+            <Suspense fallback={<LoginFallback />}>
+              <LoginPage />
+            </Suspense>
+          }
+        />
+        <Route element={<AdminLayout />}>
+          <Route index element={<Dashboard />} />
+          <Route path="films" element={<FilmsPage />} />
+          <Route path="sliders" element={<SlidersPage />} />
+          <Route path="films/new" element={<FilmFormPage />} />
+          <Route path="films/edit/:id" element={<FilmFormPage />} />
+          <Route path="actors" element={<ActorsPage />} />
+          <Route path="metadata/categories" element={<CategoriesPage />} />
+          <Route path="metadata/countries" element={<CountriesPage />} />
+          <Route path="crawler" element={<CrawlPage />} />
+          <Route path="film-reports" element={<ReportsPage />} />
+          <Route path="comments" element={<CommentsPage />} />
+          <Route path="avatars" element={<AvatarsPage />} />
+          <Route path="redis" element={<RedisPage />} />
+          <Route path="users" element={<UsersPage />} />
+          <Route path="roles" element={<RolesPage />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Routes>
     </ErrorBoundary>
   );
 }

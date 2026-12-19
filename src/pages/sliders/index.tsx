@@ -8,6 +8,7 @@ import {
   InputNumber,
   Radio,
   Space,
+  Spin,
   Tag,
   Tooltip,
   message,
@@ -302,55 +303,57 @@ export default function SlidersPage() {
                 onChange={(e) => setSearchText(e.target.value)}
               />
 
-              {candidateMovies.length === 0 ? (
-                <Empty
-                  description={
-                    <span className="text-slate-400 text-xs">
-                      {isSearching ? 'Đang tìm phim...' : 'Không tìm thấy phim phù hợp'}
-                    </span>
-                  }
-                />
-              ) : (
-                <div className="space-y-2 max-h-[480px] overflow-y-auto pr-1">
-                  {candidateMovies.map((movie) => {
-                    const alreadyAdded = selectedIdSet.has(movie._id);
-                    return (
-                      <div
-                        key={movie._id}
-                        className="flex items-center gap-3 p-2 rounded-xl bg-black/20 border border-violet-500/10 hover:border-violet-500/30 transition-colors"
-                      >
-                        <Image
-                          src={movie.thumb_url || movie.poster_url || FALLBACK_POSTER}
-                          width={72}
-                          height={42}
-                          className="object-cover rounded-md shrink-0"
-                          fallback={FALLBACK_POSTER}
-                          preview={false}
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="text-sm font-medium text-white truncate">
-                            {movie.name}
-                          </div>
-                          <div className="text-[11px] text-slate-400 truncate">
-                            {movie.origin_name ? `${movie.origin_name} • ` : ''}
-                            {movie.year || 'N/A'} • {movie.quality || 'HD'}
-                          </div>
-                        </div>
-                        <Button
-                          size="small"
-                          type={alreadyAdded ? 'default' : 'primary'}
-                          icon={<PlusOutlined />}
-                          disabled={alreadyAdded}
-                          onClick={() => handleAddMovie(movie)}
-                          className={alreadyAdded ? '' : 'bg-violet-600 hover:bg-violet-500'}
+              <Spin spinning={isSearching} tip="Đang tìm phim...">
+                {candidateMovies.length === 0 ? (
+                  <Empty
+                    description={
+                      <span className="text-slate-400 text-xs">
+                        {isSearching ? 'Đang tìm phim...' : 'Không tìm thấy phim phù hợp'}
+                      </span>
+                    }
+                  />
+                ) : (
+                  <div className="space-y-2 max-h-[480px] overflow-y-auto pr-1">
+                    {candidateMovies.map((movie) => {
+                      const alreadyAdded = selectedIdSet.has(movie._id);
+                      return (
+                        <div
+                          key={movie._id}
+                          className="flex items-center gap-3 p-2 rounded-xl bg-black/20 border border-violet-500/10 hover:border-violet-500/30 transition-colors"
                         >
-                          {alreadyAdded ? 'Đã chọn' : 'Thêm'}
-                        </Button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+                          <Image
+                            src={movie.thumb_url || movie.poster_url || FALLBACK_POSTER}
+                            width={72}
+                            height={42}
+                            className="object-cover rounded-md shrink-0"
+                            fallback={FALLBACK_POSTER}
+                            preview={false}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="text-sm font-medium text-white truncate">
+                              {movie.name}
+                            </div>
+                            <div className="text-[11px] text-slate-400 truncate">
+                              {movie.origin_name ? `${movie.origin_name} • ` : ''}
+                              {movie.year || 'N/A'} • {movie.quality || 'HD'}
+                            </div>
+                          </div>
+                          <Button
+                            size="small"
+                            type={alreadyAdded ? 'default' : 'primary'}
+                            icon={<PlusOutlined />}
+                            disabled={alreadyAdded}
+                            onClick={() => handleAddMovie(movie)}
+                            className={alreadyAdded ? '' : 'bg-violet-600 hover:bg-violet-500'}
+                          >
+                            {alreadyAdded ? 'Đã chọn' : 'Thêm'}
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </Spin>
             </div>
           </Card>
         </div>

@@ -31,12 +31,12 @@ import { useFilmReports } from '@hooks/useFilmReports';
 
 export default function Dashboard() {
   const { data: filmsData, isLoading: isFilmsLoading } = useFilms({ limit: 10 });
-  const { data: actorsData } = useActors(1, 1);
-  const { data: usersData } = useUsers(1, 1);
-  const { data: categories = [] } = useCategories();
-  const { data: countries = [] } = useCountries();
-  const { data: crawlDash } = useCrawlerDashboard();
-  const { data: reportsData } = useFilmReports('pending', 1, 1);
+  const { data: actorsData, isLoading: isActorsLoading } = useActors(1, 1);
+  const { data: usersData, isLoading: isUsersLoading } = useUsers(1, 1);
+  const { data: categories = [], isLoading: isCategoriesLoading } = useCategories();
+  const { data: countries = [], isLoading: isCountriesLoading } = useCountries();
+  const { data: crawlDash, isLoading: isCrawlDashLoading } = useCrawlerDashboard();
+  const { data: reportsData, isLoading: isReportsLoading } = useFilmReports('pending', 1, 1);
 
   const totalFilms = filmsData?.total || 0;
   const totalActors = actorsData?.total || 0;
@@ -92,7 +92,11 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="text-3xl font-black text-white mt-3">
-            {isFilmsLoading ? '...' : totalFilms.toLocaleString()}
+            {isFilmsLoading ? (
+              <div className="h-9 w-20 rounded-lg bg-violet-500/15 animate-pulse" />
+            ) : (
+              totalFilms.toLocaleString()
+            )}
           </div>
           <div className="text-xs text-violet-400/80 mt-2 flex items-center gap-1">
             <span>Sẵn sàng phát trực tuyến</span>
@@ -107,10 +111,17 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="text-3xl font-black text-white mt-3">
-            {totalActors.toLocaleString()}
+            {isActorsLoading ? (
+              <div className="h-9 w-20 rounded-lg bg-pink-500/15 animate-pulse" />
+            ) : (
+              totalActors.toLocaleString()
+            )}
           </div>
           <div className="text-xs text-pink-400/80 mt-2 flex items-center gap-1">
-            <span>{categories.length} thể loại • {countries.length} quốc gia</span>
+            <span>
+              {isCategoriesLoading ? '—' : categories.length} thể loại •{' '}
+              {isCountriesLoading ? '—' : countries.length} quốc gia
+            </span>
           </div>
         </Card>
 
@@ -122,7 +133,11 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="text-3xl font-black text-white mt-3">
-            {totalUsers.toLocaleString()}
+            {isUsersLoading ? (
+              <div className="h-9 w-16 rounded-lg bg-cyan-500/15 animate-pulse" />
+            ) : (
+              totalUsers.toLocaleString()
+            )}
           </div>
           <div className="text-xs text-cyan-400/80 mt-2">
             <span>Tài khoản đã đăng ký</span>
@@ -137,7 +152,11 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="text-3xl font-black text-rose-400 mt-3">
-            {pendingReports}
+            {isReportsLoading ? (
+              <div className="h-9 w-14 rounded-lg bg-rose-500/15 animate-pulse" />
+            ) : (
+              pendingReports
+            )}
           </div>
           <Link to="/film-reports" className="text-xs text-rose-300/80 mt-2 hover:underline inline-block">
             Xem danh sách báo cáo &rarr;
@@ -152,17 +171,21 @@ export default function Dashboard() {
           className="glass-panel border-0 shadow-none lg:col-span-2"
         >
           <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={recentFilmsChart}>
-                <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} />
-                <YAxis stroke="#94a3b8" fontSize={11} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: '#130d24', border: '1px solid rgba(139,92,246,0.3)', borderRadius: 8 }}
-                  itemStyle={{ color: '#d8b4fe' }}
-                />
-                <Bar dataKey="view" fill="#8b5cf6" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+            {isFilmsLoading ? (
+              <div className="h-full w-full rounded-xl bg-violet-500/10 animate-pulse" />
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={recentFilmsChart}>
+                  <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} />
+                  <YAxis stroke="#94a3b8" fontSize={11} />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: '#130d24', border: '1px solid rgba(139,92,246,0.3)', borderRadius: 8 }}
+                    itemStyle={{ color: '#d8b4fe' }}
+                  />
+                  <Bar dataKey="view" fill="#8b5cf6" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </Card>
 
@@ -171,32 +194,36 @@ export default function Dashboard() {
           className="glass-panel border-0 shadow-none"
         >
           <div className="h-64 w-full flex items-center justify-center">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={crawlStatsData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={50}
-                  outerRadius={80}
-                  paddingAngle={5}
-                  dataKey="value"
-                >
-                  <Cell fill="#10b981" />
-                  <Cell fill="#f43f5e" />
-                </Pie>
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#130d24',
-                    border: '1px solid rgba(139,92,246,0.3)',
-                    borderRadius: 8,
-                    color: '#ffffff',
-                  }}
-                  itemStyle={{ color: '#ffffff' }}
-                  labelStyle={{ color: '#ffffff' }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
+            {isCrawlDashLoading ? (
+              <div className="h-40 w-40 rounded-full border-[14px] border-violet-500/15 animate-pulse" />
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={crawlStatsData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={50}
+                    outerRadius={80}
+                    paddingAngle={5}
+                    dataKey="value"
+                  >
+                    <Cell fill="#10b981" />
+                    <Cell fill="#f43f5e" />
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#130d24',
+                      border: '1px solid rgba(139,92,246,0.3)',
+                      borderRadius: 8,
+                      color: '#ffffff',
+                    }}
+                    itemStyle={{ color: '#ffffff' }}
+                    labelStyle={{ color: '#ffffff' }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
           </div>
           <div className="flex justify-center gap-6 text-xs text-slate-300 mt-2">
             <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Thành công ({crawlDash?.successful || 0})</span>

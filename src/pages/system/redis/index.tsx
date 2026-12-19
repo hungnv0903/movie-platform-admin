@@ -98,28 +98,28 @@ export default function RedisPage() {
 
       {/* Info Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card className="glass-panel border-0 shadow-none">
+        <Card className="glass-panel border-0 shadow-none" loading={isInfoLoading}>
           <div className="text-xs text-violet-300/70 font-semibold uppercase">Bộ nhớ sử dụng</div>
           <div className="text-2xl font-black text-white mt-2">
             {info?.used_memory_human || '0B'}
           </div>
           <div className="text-[11px] text-slate-400 mt-1">Redis v{info?.redis_version || '7'}</div>
         </Card>
-        <Card className="glass-panel border-0 shadow-none">
+        <Card className="glass-panel border-0 shadow-none" loading={isInfoLoading}>
           <div className="text-xs text-fuchsia-400/80 font-semibold uppercase">Tổng số Key (DB Size)</div>
           <div className="text-2xl font-black text-fuchsia-300 mt-2">
             {info?.db_size ?? keyList.length}
           </div>
           <div className="text-[11px] text-slate-400 mt-1">Key hiện có trong CSDL</div>
         </Card>
-        <Card className="glass-panel border-0 shadow-none">
+        <Card className="glass-panel border-0 shadow-none" loading={isInfoLoading}>
           <div className="text-xs text-cyan-400/80 font-semibold uppercase">Tỷ lệ Trúng Cache</div>
           <div className="text-2xl font-black text-cyan-400 mt-2">
             {!isInfoLoading && info?.hit_rate !== undefined ? `${info.hit_rate}%` : '—'}
           </div>
           <div className="text-[11px] text-slate-400 mt-1">Hits: {info?.keyspace_hits || 0} | Misses: {info?.keyspace_misses || 0}</div>
         </Card>
-        <Card className="glass-panel border-0 shadow-none">
+        <Card className="glass-panel border-0 shadow-none" loading={isInfoLoading}>
           <div className="text-xs text-emerald-400/80 font-semibold uppercase">Thời gian chạy (Uptime)</div>
           <div className="text-2xl font-black text-emerald-400 mt-2">
             {info?.uptime_seconds
