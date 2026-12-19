@@ -106,3 +106,22 @@ export function useDeleteFilm() {
   });
 }
 
+export interface SyncFilmBackdropResponse {
+  status: 'updated' | 'skipped' | 'not_found';
+  backdrop_url: string | null;
+  message: string;
+}
+
+export function useSyncFilmBackdrop() {
+  const queryClient = useQueryClient();
+  return useMutation<SyncFilmBackdropResponse, unknown, { id: string; force?: boolean }>({
+    mutationFn: ({ id, force }) =>
+      apiClient.post(`/movies/${id}/sync-backdrop${force ? '?force=true' : ''}`),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['films'] });
+      queryClient.invalidateQueries({ queryKey: ['film', variables.id] });
+      queryClient.invalidateQueries({ queryKey: ['admin-slider'] });
+    },
+  });
+}
+

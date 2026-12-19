@@ -36,3 +36,27 @@ export function useUpdateAdminSlider() {
     },
   });
 }
+
+export interface SyncSliderBackdropsResponse {
+  totalChecked: number;
+  updated: number;
+  skipped: number;
+  notFound: number;
+  items: Array<{
+    _id: string;
+    name: string;
+    status: 'updated' | 'skipped' | 'not_found';
+    backdrop_url?: string;
+  }>;
+}
+
+export function useSyncSliderBackdrops() {
+  const queryClient = useQueryClient();
+  return useMutation<SyncSliderBackdropsResponse, unknown, { force?: boolean } | void>({
+    mutationFn: (vars) =>
+      apiClient.post(`/sliders/admin/sync-backdrops${vars?.force ? '?force=true' : ''}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-slider'] });
+    },
+  });
+}

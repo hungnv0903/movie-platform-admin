@@ -19,9 +19,10 @@ import {
   SaveOutlined,
   CloseOutlined,
   EyeOutlined,
+  PictureOutlined,
 } from '@ant-design/icons';
 import { Movie, ServerEpisode } from '@types';
-import { useCreateFilm, useUpdateFilm } from '@hooks/useFilms';
+import { useCreateFilm, useUpdateFilm, useSyncFilmBackdrop } from '@hooks/useFilms';
 import { useCategories } from '@hooks/useCategories';
 import { useCountries } from '@hooks/useCountries';
 import { slugify } from '@utils/slugify';
@@ -45,12 +46,14 @@ export default function MovieDrawer({
   const [episodes, setEpisodes] = useState<ServerEpisode[]>([]);
   const [thumbPreview, setThumbPreview] = useState<string>('');
   const [posterPreview, setPosterPreview] = useState<string>('');
+  const [backdropPreview, setBackdropPreview] = useState<string>('');
 
   const { data: categories = [] } = useCategories();
   const { data: countries = [] } = useCountries();
 
   const createMutation = useCreateFilm();
   const updateMutation = useUpdateFilm();
+  const syncBackdropMutation = useSyncFilmBackdrop();
 
   useEffect(() => {
     if (open) {
@@ -71,6 +74,7 @@ export default function MovieDrawer({
           episode_total: movie.episode_total || '',
           thumb_url: movie.thumb_url || '',
           poster_url: movie.poster_url || '',
+          backdrop_url: movie.backdrop_url || '',
           trailer_url: movie.trailer_url || '',
           content: movie.content || movie.description || '',
           actor: movie.actor || [],
@@ -83,6 +87,7 @@ export default function MovieDrawer({
         setEpisodes(movie.episodes || []);
         setThumbPreview(movie.thumb_url || '');
         setPosterPreview(movie.poster_url || '');
+        setBackdropPreview(movie.backdrop_url || '');
       } else {
         form.resetFields();
         form.setFieldsValue({
@@ -99,6 +104,7 @@ export default function MovieDrawer({
         setEpisodes([{ server_name: 'Vietsub #1', server_data: [] }]);
         setThumbPreview('');
         setPosterPreview('');
+        setBackdropPreview('');
       }
       setActiveTab('basic');
     }
@@ -132,6 +138,24 @@ export default function MovieDrawer({
       onClose();
     } catch (err: unknown) {
       message.error(getErrorMessage(err, 'Có lỗi xảy ra khi lưu phim!'));
+    }
+  };
+
+  const handleSyncBackdrop = async () => {
+    if (!movie?._id) return;
+    try {
+      const res = await syncBackdropMutation.mutateAsync({ id: movie._id, force: true });
+      if (res.backdrop_url) {
+        form.setFieldsValue({ backdrop_url: res.backdrop_url });
+        setBackdropPreview(res.backdrop_url);
+      }
+      if (res.status === 'updated') {
+        message.success(res.message);
+      } else {
+        message.info(res.message);
+      }
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Không thể đồng bộ ảnh nền HD từ TMDB'));
     }
   };
 
@@ -358,6 +382,40 @@ export default function MovieDrawer({
           )}
         </Col>
       </Row>
+
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-end gap-2">
+          <Form.Item
+            name="backdrop_url"
+            label={<span className="text-xs font-semibold text-slate-200">Ảnh nền HD Backdrop (w1280)</span>}
+            className="flex-1 mb-0 min-w-[240px]"
+          >
+            <Input
+              placeholder="https://image.tmdb.org/t/p/w1280/..."
+              onChange={(e) => setBackdropPreview(e.target.value)}
+            />
+          </Form.Item>
+          {movie?._id && (
+            <Button
+              icon={<PictureOutlined />}
+              loading={syncBackdropMutation.isPending}
+              onClick={handleSyncBackdrop}
+            >
+              Đồng bộ TMDB HD
+            </Button>
+          )}
+        </div>
+        {backdropPreview && (
+          <div className="p-2 bg-violet-950/20 border border-violet-500/20 rounded-xl flex items-center justify-center">
+            <Image
+              src={backdropPreview}
+              height={140}
+              className="object-cover rounded-lg"
+              fallback="https://placehold.co/480x270/1a102f/a855f7?text=No+Backdrop"
+            />
+          </div>
+        )}
+      </div>
 
       <Form.Item
         name="trailer_url"

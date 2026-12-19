@@ -17,13 +17,19 @@ import {
   ArrowDownOutlined,
   ArrowUpOutlined,
   DeleteOutlined,
+  PictureOutlined,
   PlusOutlined,
   ReloadOutlined,
   SaveOutlined,
   SearchOutlined,
 } from '@ant-design/icons';
 import { SlidersHorizontal } from 'lucide-react';
-import { useAdminSlider, useUpdateAdminSlider, SliderMode } from '@hooks/useSliders';
+import {
+  useAdminSlider,
+  useUpdateAdminSlider,
+  useSyncSliderBackdrops,
+  SliderMode,
+} from '@hooks/useSliders';
 import { useFilms } from '@hooks/useFilms';
 import { useDebounce } from '@hooks/useDebounce';
 import { Movie } from '@types';
@@ -35,6 +41,7 @@ const FALLBACK_POSTER = 'https://placehold.co/120x68/1a102f/a855f7?text=No+Image
 export default function SlidersPage() {
   const { data: sliderData, isLoading, isFetching, refetch } = useAdminSlider();
   const updateMutation = useUpdateAdminSlider();
+  const syncBackdropsMutation = useSyncSliderBackdrops();
 
   const [mode, setMode] = useState<SliderMode>('latest');
   const [limit, setLimit] = useState<number>(6);
@@ -105,6 +112,17 @@ export default function SlidersPage() {
     }
   };
 
+  const handleSyncBackdrops = async () => {
+    try {
+      const res = await syncBackdropsMutation.mutateAsync({ force: false });
+      message.success(
+        `Đã quét ${res.totalChecked} phim: cập nhật ${res.updated} ảnh HD, bỏ qua ${res.skipped}, không tìm thấy ${res.notFound}.`
+      );
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Không thể đồng bộ ảnh nền HD từ TMDB'));
+    }
+  };
+
   const previewMovies =
     mode === 'manual' && selectedMovies.length > 0
       ? selectedMovies.filter((m) => m.is_public !== false).slice(0, limit)
@@ -128,7 +146,7 @@ export default function SlidersPage() {
           </p>
         </div>
 
-        <Space>
+        <Space wrap>
           <Button
             icon={<ReloadOutlined spin={isFetching} />}
             onClick={() => refetch()}
@@ -136,6 +154,16 @@ export default function SlidersPage() {
           >
             Làm mới
           </Button>
+          <Tooltip title="Tìm và lưu ảnh nền w1280 từ TMDB cho các phim chưa có backdrop HD">
+            <Button
+              icon={<PictureOutlined />}
+              loading={syncBackdropsMutation.isPending}
+              onClick={handleSyncBackdrops}
+              disabled={isLoading}
+            >
+              Đồng bộ ảnh HD (TMDB)
+            </Button>
+          </Tooltip>
           <Button
             type="primary"
             icon={<SaveOutlined />}
@@ -388,13 +416,18 @@ export default function SlidersPage() {
               >
                 <div className="relative aspect-video bg-black/40">
                   <img
-                    src={movie.thumb_url || movie.poster_url || FALLBACK_POSTER}
+                    src={movie.backdrop_url || movie.thumb_url || movie.poster_url || FALLBACK_POSTER}
                     alt={movie.name}
                     className="w-full h-full object-cover"
                   />
                   <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/75 text-[10px] font-bold text-violet-300">
                     #{idx + 1}
                   </span>
+                  {movie.backdrop_url && (
+                    <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-emerald-600/90 text-[10px] font-bold text-white">
+                      HD
+                    </span>
+                  )}
                 </div>
                 <div className="p-2">
                   <div className="text-xs font-semibold text-white truncate">{movie.name}</div>

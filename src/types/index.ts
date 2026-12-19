@@ -55,6 +55,7 @@ export interface Movie {
   status?: string;
   thumb_url?: string;
   poster_url?: string;
+  backdrop_url?: string;
   galleries?: string[];
   is_public: boolean;
   is_copyright?: boolean;
