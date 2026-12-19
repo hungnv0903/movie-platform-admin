@@ -28,6 +28,7 @@ import { useFilms } from '@hooks/useFilms';
 import { useDebounce } from '@hooks/useDebounce';
 import { Movie } from '@types';
 import { getErrorMessage } from '@utils/error';
+import { SlidersSkeleton } from '@components/common/PageSkeleton';
 
 const FALLBACK_POSTER = 'https://placehold.co/120x68/1a102f/a855f7?text=No+Image';
 
@@ -108,6 +109,10 @@ export default function SlidersPage() {
     mode === 'manual' && selectedMovies.length > 0
       ? selectedMovies.filter((m) => m.is_public !== false).slice(0, limit)
       : sliderData?.movies || [];
+
+  if (isLoading) {
+    return <SlidersSkeleton />;
+  }
 
   return (
     <div className="space-y-6">

@@ -1,8 +1,9 @@
 import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Button, Spin } from 'antd';
+import { Button } from 'antd';
 import { ArrowLeftOutlined } from '@ant-design/icons';
 import { useFilm } from '@hooks/useFilms';
+import { FormPageSkeleton } from '@components/common/PageSkeleton';
 import MovieDrawer from './MovieDrawer';
 
 export default function FilmFormPage() {
@@ -11,11 +12,7 @@ export default function FilmFormPage() {
   const { data: movie, isLoading } = useFilm(id || '');
 
   if (id && isLoading) {
-    return (
-      <div className="flex items-center justify-center p-20">
-        <Spin size="large" />
-      </div>
-    );
+    return <FormPageSkeleton />;
   }
 
   return (

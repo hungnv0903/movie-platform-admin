@@ -143,30 +143,46 @@ export default function CrawlPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="glass-panel border-0" loading={isDashLoading}>
+        <Card className="glass-panel border-0">
           <div className="text-xs text-violet-300/70 font-medium">Tổng số lần Crawl</div>
           <div className="text-2xl font-black text-white mt-1">
-            {dash?.totalHistory ?? dash?.totalRuns ?? total ?? 0}
+            {isDashLoading ? (
+              <div className="h-8 w-16 rounded-lg bg-violet-500/15 animate-pulse" />
+            ) : (
+              dash?.totalHistory ?? dash?.totalRuns ?? total ?? 0
+            )}
           </div>
         </Card>
-        <Card className="glass-panel border-0" loading={isDashLoading}>
+        <Card className="glass-panel border-0">
           <div className="text-xs text-emerald-400/80 font-medium">Thành công</div>
           <div className="text-2xl font-black text-emerald-400 mt-1">
-            {dash?.successCount ?? dash?.successful ?? 0}
+            {isDashLoading ? (
+              <div className="h-8 w-16 rounded-lg bg-emerald-500/15 animate-pulse" />
+            ) : (
+              dash?.successCount ?? dash?.successful ?? 0
+            )}
           </div>
         </Card>
-        <Card className="glass-panel border-0" loading={isDashLoading}>
+        <Card className="glass-panel border-0">
           <div className="text-xs text-rose-400/80 font-medium">Thất bại</div>
           <div className="text-2xl font-black text-rose-400 mt-1">
-            {dash?.failedCount ?? dash?.failed ?? 0}
+            {isDashLoading ? (
+              <div className="h-8 w-16 rounded-lg bg-rose-500/15 animate-pulse" />
+            ) : (
+              dash?.failedCount ?? dash?.failed ?? 0
+            )}
           </div>
         </Card>
-        <Card className="glass-panel border-0" loading={isDashLoading}>
+        <Card className="glass-panel border-0">
           <div className="text-xs text-fuchsia-400/80 font-medium">Tổng phim đã đồng bộ</div>
           <div className="text-2xl font-black text-fuchsia-400 mt-1">
-            {dash?.totalMovies ?? 0}
+            {isDashLoading ? (
+              <div className="h-8 w-20 rounded-lg bg-fuchsia-500/15 animate-pulse" />
+            ) : (
+              dash?.totalMovies ?? 0
+            )}
           </div>
-          {(dash?.avgDurationMs !== undefined || dash?.maxDurationMs !== undefined) && (
+          {!isDashLoading && (dash?.avgDurationMs !== undefined || dash?.maxDurationMs !== undefined) && (
             <div className="text-[11px] text-slate-400 mt-1">
               {dash?.avgDurationMs !== undefined && `TB: ${(dash.avgDurationMs / 1000).toFixed(2)}s`}
               {dash?.avgDurationMs !== undefined && dash?.maxDurationMs !== undefined && ' | '}
