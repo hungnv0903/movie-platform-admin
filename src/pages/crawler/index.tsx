@@ -26,6 +26,7 @@ import {
   useCrawlerHistory,
   useCrawlerDashboard,
   useSyncRecentMovies,
+  useSyncCinemaMovies,
   useSyncMovieDetail,
   useSyncTaxonomies,
 } from '@hooks/useCrawler';
@@ -43,6 +44,7 @@ export default function CrawlPage() {
     currentPage: 1,
   });
   const stopRangeRef = useRef(false);
+  const [cinemaPage, setCinemaPage] = useState<number>(1);
   const [singleMovieSlug, setSingleMovieSlug] = useState('');
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [selectedHistory, setSelectedHistory] = useState<CrawlerHistory | null>(null);
@@ -51,6 +53,7 @@ export default function CrawlPage() {
   const { data: dash, isLoading: isDashLoading } = useCrawlerDashboard();
 
   const syncRecentMutation = useSyncRecentMovies();
+  const syncCinemaMutation = useSyncCinemaMovies();
   const syncMovieMutation = useSyncMovieDetail();
   const syncTaxonomiesMutation = useSyncTaxonomies();
 
@@ -113,6 +116,17 @@ export default function CrawlPage() {
       setSingleMovieSlug('');
     } catch (err: unknown) {
       message.error(getErrorMessage(err, 'Có lỗi khi crawl phim'));
+    }
+  };
+
+  const handleSyncCinemaMovies = async () => {
+    try {
+      const res = await syncCinemaMutation.mutateAsync({ page: cinemaPage, limit: 24 });
+      message.success(
+        `Đã đồng bộ phim chiếu rạp trang ${cinemaPage}: ${res?.synced ?? 0}/${res?.total ?? 0} phim!`,
+      );
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Có lỗi khi crawl phim chiếu rạp'));
     }
   };
 
@@ -192,7 +206,7 @@ export default function CrawlPage() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
         <Card title={<span className="text-sm text-white font-semibold flex items-center gap-2"><ThunderboltOutlined className="text-violet-400" />Crawl phim mới theo dải trang</span>} className="glass-panel border-0">
           <div className="space-y-3">
             <p className="text-xs text-slate-300">Crawl tuần tự từ trang bắt đầu đến trang kết thúc:</p>
@@ -248,6 +262,31 @@ export default function CrawlPage() {
           </div>
         </Card>
 
+        <Card title={<span className="text-sm text-white font-semibold flex items-center gap-2"><CloudDownloadOutlined className="text-amber-400" />Crawl phim chiếu rạp</span>} className="glass-panel border-0">
+          <div className="space-y-3">
+            <p className="text-xs text-slate-300">Đồng bộ phim chiếu rạp (tự gắn cờ <code>chieurap: true</code>):</p>
+            <div className="flex items-center gap-2">
+              <InputNumber
+                min={1}
+                max={50}
+                value={cinemaPage}
+                onChange={(v) => setCinemaPage(v || 1)}
+                className="w-20"
+                placeholder="Trang"
+              />
+              <Button
+                type="primary"
+                icon={<CloudDownloadOutlined />}
+                loading={syncCinemaMutation.isPending}
+                onClick={handleSyncCinemaMovies}
+                className="bg-amber-600 hover:bg-amber-500 flex-1"
+              >
+                Crawl ngay
+              </Button>
+            </div>
+          </div>
+        </Card>
+
         <Card title={<span className="text-sm text-white font-semibold flex items-center gap-2"><ThunderboltOutlined className="text-violet-400" />Crawl 1 phim cụ thể</span>} className="glass-panel border-0">
           <div className="space-y-3">
             <p className="text-xs text-slate-300">Crawl thông tin & link stream theo slug:</p>
@@ -289,6 +328,8 @@ export default function CrawlPage() {
                 const typeLabel =
                   taskType === 'recent_movies'
                     ? 'Phim mới'
+                    : taskType === 'cinema_movies'
+                    ? 'Chiếu rạp'
                     : taskType === 'movie_detail'
                     ? 'Chi tiết phim'
                     : taskType === 'taxonomies'
@@ -297,6 +338,8 @@ export default function CrawlPage() {
                 const typeColor =
                   taskType === 'recent_movies'
                     ? 'blue'
+                    : taskType === 'cinema_movies'
+                    ? 'orange'
                     : taskType === 'movie_detail'
                     ? 'purple'
                     : taskType === 'taxonomies'

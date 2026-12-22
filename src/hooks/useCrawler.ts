@@ -46,6 +46,27 @@ export function useSyncRecentMovies() {
   });
 }
 
+export function useSyncCinemaMovies() {
+  const queryClient = useQueryClient();
+  return useMutation<
+    { synced?: number; failed?: number; total?: number; message?: string },
+    unknown,
+    { page?: number; limit?: number } | void
+  >({
+    mutationFn: (vars) =>
+      apiClient.post(
+        '/crawler/cinema',
+        {},
+        { params: { page: vars?.page || 1, limit: vars?.limit || 24 } },
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['crawler-history'] });
+      queryClient.invalidateQueries({ queryKey: ['crawler-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['films'] });
+    },
+  });
+}
+
 export function useSyncMovieDetail() {
   const queryClient = useQueryClient();
   return useMutation({
