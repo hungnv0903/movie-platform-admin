@@ -57,6 +57,20 @@ export function DashboardSkeleton() {
         ))}
       </div>
 
+      {/* View Stats Over Time */}
+      <div className="glass-panel p-6 rounded-2xl border-0 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="h-5 w-64 rounded bg-violet-500/15" />
+          <div className="h-7 w-44 rounded-lg bg-violet-500/15" />
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-24 rounded-xl bg-violet-500/10" />
+          ))}
+        </div>
+        <div className="h-56 w-full rounded-xl bg-violet-500/10" />
+      </div>
+
       {/* Charts Row 1 */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <div className="glass-panel p-6 rounded-2xl border-0 xl:col-span-2 space-y-4">

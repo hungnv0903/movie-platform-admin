@@ -60,6 +60,24 @@ export function useFilm(idOrSlug: string) {
   });
 }
 
+export interface MovieViewStatsResponse {
+  today: number;
+  last7Days: number;
+  last28Days: number;
+  last30Days: number;
+  totalAllTime: number;
+  trackingSince: string | null;
+  daily: Array<{ date: string; label: string; views: number }>;
+}
+
+export function useMovieViewStats() {
+  return useQuery<MovieViewStatsResponse>({
+    queryKey: ['movie-view-stats'],
+    queryFn: () => apiClient.get('/movies/stats/views'),
+    staleTime: 60 * 1000,
+  });
+}
+
 export function useFilmTypes() {
   return useQuery<string[]>({
     queryKey: ['film-types'],
