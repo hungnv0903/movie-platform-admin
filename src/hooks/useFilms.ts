@@ -13,6 +13,7 @@ export interface MovieFilterParams {
   keyword?: string;
   actor?: string;
   sort?: string;
+  chieurap?: boolean;
   is_public?: boolean | 'all' | 'true' | 'false';
 }
 
@@ -37,6 +38,7 @@ export function useFilms(params: MovieFilterParams = {}) {
           keyword: params.keyword || undefined,
           actor: params.actor || undefined,
           sort: params.sort || undefined,
+          chieurap: params.chieurap !== undefined ? String(params.chieurap) : undefined,
           is_public: isPublicParam,
         },
       }),

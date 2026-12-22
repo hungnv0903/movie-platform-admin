@@ -31,46 +31,76 @@ export function DashboardSkeleton() {
           <div className="flex items-center gap-3">
             <div className="h-8 w-64 rounded-xl bg-violet-500/15" />
             <div className="h-6 w-20 rounded-md bg-violet-600/25" />
+            <div className="h-6 w-24 rounded-md bg-emerald-500/15" />
           </div>
           <div className="h-4 w-80 max-w-full rounded bg-violet-500/10" />
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <div className="h-9 w-24 rounded-lg bg-violet-500/15" />
+          <div className="h-9 w-32 rounded-lg bg-cyan-500/15" />
           <div className="h-9 w-36 rounded-lg bg-violet-600/25" />
           <div className="h-9 w-32 rounded-lg bg-violet-500/15" />
         </div>
       </div>
 
-      {/* 4 KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {Array.from({ length: 4 }).map((_, i) => (
+      {/* 6 KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4">
+        {Array.from({ length: 6 }).map((_, i) => (
           <div key={i} className="glass-panel p-5 rounded-2xl border-0 space-y-3">
             <div className="flex items-center justify-between">
-              <div className="h-3.5 w-28 rounded bg-violet-500/15" />
+              <div className="h-3.5 w-24 rounded bg-violet-500/15" />
               <div className="w-9 h-9 rounded-xl bg-violet-500/15" />
             </div>
             <div className="h-9 w-20 rounded-lg bg-violet-500/20" />
-            <div className="h-3 w-32 rounded bg-violet-500/10" />
+            <div className="h-3 w-28 rounded bg-violet-500/10" />
           </div>
         ))}
       </div>
 
-      {/* Charts 2:1 */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="glass-panel p-6 rounded-2xl border-0 lg:col-span-2 space-y-4">
+      {/* Charts Row 1 */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div className="glass-panel p-6 rounded-2xl border-0 xl:col-span-2 space-y-4">
           <div className="h-5 w-56 rounded bg-violet-500/15" />
-          <div className="h-64 w-full rounded-xl bg-violet-500/10" />
+          <div className="h-72 w-full rounded-xl bg-violet-500/10" />
         </div>
         <div className="glass-panel p-6 rounded-2xl border-0 space-y-4">
-          <div className="h-5 w-48 rounded bg-violet-500/15" />
-          <div className="h-64 w-full flex items-center justify-center">
+          <div className="h-5 w-44 rounded bg-violet-500/15" />
+          <div className="h-56 w-full flex items-center justify-center">
             <div className="h-40 w-40 rounded-full border-[14px] border-violet-500/15" />
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-8 rounded-lg bg-violet-500/10" />
+            ))}
           </div>
         </div>
       </div>
 
-      {/* Quick Links */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {/* Charts Row 2 */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="glass-panel p-6 rounded-2xl border-0 space-y-4">
+            <div className="h-5 w-48 rounded bg-violet-500/15" />
+            <div className="h-52 w-full rounded-xl bg-violet-500/10" />
+          </div>
+        ))}
+      </div>
+
+      {/* Live Feeds 2x2 */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="glass-panel p-6 rounded-2xl border-0 space-y-3">
+            <div className="h-5 w-48 rounded bg-violet-500/15" />
+            {Array.from({ length: 4 }).map((__, j) => (
+              <div key={j} className="h-14 w-full rounded-xl bg-violet-500/10" />
+            ))}
+          </div>
+        ))}
+      </div>
+
+      {/* Quick Links */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {Array.from({ length: 6 }).map((_, i) => (
           <div key={i} className="glass-panel p-5 rounded-2xl border-0 space-y-2">
             <div className="h-5 w-44 rounded bg-violet-500/15" />
             <div className="h-3.5 w-56 rounded bg-violet-500/10" />
