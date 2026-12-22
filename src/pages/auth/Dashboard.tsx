@@ -392,8 +392,8 @@ export default function Dashboard() {
         </Space>
       </div>
 
-      {/* 6 KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4">
+      {/* 5 KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
         <Card className="glass-panel border-0 shadow-none hover:border-violet-500/30 transition-all">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] text-violet-300/75 font-bold uppercase tracking-wider">
@@ -504,42 +504,6 @@ export default function Dashboard() {
           <div className="text-[11px] text-amber-300/85 mt-2 truncate">
             {avgRecentRating ? `TB ${avgRecentRating}/10 (mẫu gần đây)` : 'Chưa có đánh giá'}
           </div>
-        </Card>
-
-        <Card className="glass-panel border-0 shadow-none hover:border-rose-500/30 transition-all">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-rose-300/75 font-bold uppercase tracking-wider">
-              Báo cáo chờ
-            </span>
-            <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                pendingReports > 0
-                  ? 'bg-rose-600/20 text-rose-400'
-                  : 'bg-emerald-600/20 text-emerald-400'
-              }`}
-            >
-              <AlertCircle className="w-4 h-4" />
-            </div>
-          </div>
-          <div
-            className={`text-3xl font-black mt-3 ${
-              pendingReports > 0 ? 'text-rose-400' : 'text-emerald-400'
-            }`}
-          >
-            {isReportsLoading ? (
-              <PulseValue className="h-9 w-14 bg-rose-500/15" />
-            ) : (
-              pendingReports.toLocaleString()
-            )}
-          </div>
-          <Link
-            to="/film-reports"
-            className={`text-[11px] mt-2 hover:underline inline-block ${
-              pendingReports > 0 ? 'text-rose-300/85' : 'text-emerald-300/85'
-            }`}
-          >
-            {pendingReports > 0 ? 'Cần xử lý ngay →' : 'Đã xử lý sạch ✓'}
-          </Link>
         </Card>
       </div>
 

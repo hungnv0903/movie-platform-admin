@@ -43,9 +43,9 @@ export function DashboardSkeleton() {
         </div>
       </div>
 
-      {/* 6 KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4">
-        {Array.from({ length: 6 }).map((_, i) => (
+      {/* 5 KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+        {Array.from({ length: 5 }).map((_, i) => (
           <div key={i} className="glass-panel p-5 rounded-2xl border-0 space-y-3">
             <div className="flex items-center justify-between">
               <div className="h-3.5 w-24 rounded bg-violet-500/15" />
