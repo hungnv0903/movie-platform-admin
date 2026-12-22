@@ -56,10 +56,16 @@ export default function Sidebar() {
   return (
     <aside className="w-64 fixed left-0 top-0 h-full bg-[#08060f]/95 backdrop-blur-2xl border-r border-violet-500/15 z-40 flex flex-col py-6 px-4 shadow-[4px_0_30px_rgba(139,92,246,0.08)] overflow-y-auto">
       {/* Brand */}
-      <div className="mb-6 px-2 flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-violet-600 to-fuchsia-600 flex items-center justify-center shadow-glow-violet">
-          <Film className="w-5 h-5 text-white" />
-        </div>
+      <Link
+        to="/"
+        title="Về trang Dashboard"
+        className="mb-6 px-2 py-1.5 -mx-1 rounded-xl flex items-center gap-3 hover:bg-violet-900/20 transition-colors group"
+      >
+        <img
+          src="/favicon.svg"
+          alt="BuPhim"
+          className="w-10 h-10 rounded-xl shadow-glow-violet shrink-0 transition-transform duration-150 group-hover:scale-105"
+        />
         <div>
           <h1 className="text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-violet-200 via-fuchsia-200 to-violet-300 tracking-tight leading-none">
             BuPhim
@@ -68,7 +74,7 @@ export default function Sidebar() {
             Admin Management
           </p>
         </div>
-      </div>
+      </Link>
 
       {/* Navigation */}
       <nav className="flex-1 space-y-6">
