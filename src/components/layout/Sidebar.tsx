@@ -59,12 +59,12 @@ export default function Sidebar() {
       <Link
         to="/"
         title="Về trang Dashboard"
-        className="mb-6 px-2 py-1.5 -mx-1 rounded-xl flex items-center gap-3 hover:bg-violet-900/20 transition-colors group"
+        className="mb-6 px-2 py-1.5 -mx-1 rounded-xl flex items-center gap-3"
       >
         <img
           src="/favicon.svg"
           alt="BuPhim"
-          className="w-10 h-10 rounded-xl shadow-glow-violet shrink-0 transition-transform duration-150 group-hover:scale-105"
+          className="w-10 h-10 rounded-xl shadow-glow-violet shrink-0"
         />
         <div>
           <h1 className="text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-violet-200 via-fuchsia-200 to-violet-300 tracking-tight leading-none">
