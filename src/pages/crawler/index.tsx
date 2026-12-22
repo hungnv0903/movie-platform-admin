@@ -6,6 +6,7 @@ import {
   Table,
   Input,
   InputNumber,
+  Select,
   Tag,
   Modal,
   message,
@@ -27,9 +28,11 @@ import {
   useCrawlerDashboard,
   useSyncRecentMovies,
   useSyncCinemaMovies,
+  useSyncCategoryMovies,
   useSyncMovieDetail,
   useSyncTaxonomies,
 } from '@hooks/useCrawler';
+import { useCategories } from '@hooks/useCategories';
 import { CrawlerHistory } from '@types';
 
 export default function CrawlPage() {
@@ -45,15 +48,28 @@ export default function CrawlPage() {
   });
   const stopRangeRef = useRef(false);
   const [cinemaPage, setCinemaPage] = useState<number>(1);
+  const [selectedCategorySlug, setSelectedCategorySlug] = useState<string | undefined>(undefined);
+  const [catPageFrom, setCatPageFrom] = useState<number>(1);
+  const [catPageTo, setCatPageTo] = useState<number>(1);
+  const [isCategoryCrawling, setIsCategoryCrawling] = useState(false);
+  const [catProgress, setCatProgress] = useState<{ current: number; total: number; currentPage: number }>({
+    current: 0,
+    total: 0,
+    currentPage: 1,
+  });
+  const [catMeta, setCatMeta] = useState<{ slug: string; totalItems?: number; totalPages?: number } | null>(null);
+  const stopCategoryRef = useRef(false);
   const [singleMovieSlug, setSingleMovieSlug] = useState('');
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [selectedHistory, setSelectedHistory] = useState<CrawlerHistory | null>(null);
 
   const { data, isLoading, refetch, isFetching } = useCrawlerHistory(page, pageSize);
   const { data: dash, isLoading: isDashLoading } = useCrawlerDashboard();
+  const { data: categories = [], isLoading: isCategoriesLoading } = useCategories();
 
   const syncRecentMutation = useSyncRecentMovies();
   const syncCinemaMutation = useSyncCinemaMovies();
+  const syncCategoryMutation = useSyncCategoryMovies();
   const syncMovieMutation = useSyncMovieDetail();
   const syncTaxonomiesMutation = useSyncTaxonomies();
 
@@ -128,6 +144,77 @@ export default function CrawlPage() {
     } catch (err: unknown) {
       message.error(getErrorMessage(err, 'Có lỗi khi crawl phim chiếu rạp'));
     }
+  };
+
+  const handleSyncCategoryRange = async () => {
+    if (!selectedCategorySlug) {
+      message.warning('Vui lòng chọn thể loại phim cần crawl!');
+      return;
+    }
+    const start = Math.max(1, catPageFrom);
+    const end = Math.max(start, catPageTo);
+    const totalPages = end - start + 1;
+
+    stopCategoryRef.current = false;
+    setIsCategoryCrawling(true);
+    setCatProgress({ current: 0, total: totalPages, currentPage: start });
+
+    let successPages = 0;
+    let failedPages = 0;
+    let totalSyncedMovies = 0;
+
+    try {
+      for (let p = start; p <= end; p++) {
+        if (stopCategoryRef.current) {
+          message.warning(
+            `Đã dừng crawl thể loại "${selectedCategorySlug}" ở trang ${p}. Hoàn thành ${successPages}/${totalPages} trang (${totalSyncedMovies} phim).`,
+          );
+          break;
+        }
+        setCatProgress({ current: p - start, total: totalPages, currentPage: p });
+        try {
+          const res = await syncCategoryMutation.mutateAsync({
+            slug: selectedCategorySlug,
+            page: p,
+            limit: 24,
+          });
+          if (res?.totalItems !== undefined || res?.totalPages !== undefined) {
+            setCatMeta({
+              slug: selectedCategorySlug,
+              totalItems: res.totalItems,
+              totalPages: res.totalPages,
+            });
+          }
+          if (res?.is_success === false) {
+            failedPages++;
+          } else {
+            successPages++;
+            totalSyncedMovies += res?.synced ?? 0;
+          }
+        } catch {
+          failedPages++;
+        }
+        setCatProgress({ current: p - start + 1, total: totalPages, currentPage: p });
+      }
+      if (!stopCategoryRef.current) {
+        if (failedPages === 0) {
+          message.success(
+            `Đã crawl thể loại "${selectedCategorySlug}" (${successPages} trang, ${totalSyncedMovies} phim)!`,
+          );
+        } else {
+          message.warning(
+            `Hoàn tất thể loại "${selectedCategorySlug}": ${successPages} trang OK (${totalSyncedMovies} phim), ${failedPages} trang lỗi.`,
+          );
+        }
+      }
+    } finally {
+      setIsCategoryCrawling(false);
+      stopCategoryRef.current = false;
+    }
+  };
+
+  const handleStopCategoryCrawl = () => {
+    stopCategoryRef.current = true;
   };
 
   const handleSyncTaxonomies = async () => {
@@ -206,107 +293,198 @@ export default function CrawlPage() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        <Card title={<span className="text-sm text-white font-semibold flex items-center gap-2"><ThunderboltOutlined className="text-violet-400" />Crawl phim mới theo dải trang</span>} className="glass-panel border-0">
-          <div className="space-y-3">
-            <p className="text-xs text-slate-300">Crawl tuần tự từ trang bắt đầu đến trang kết thúc:</p>
-            <div className="flex items-center gap-2">
-              <InputNumber
-                min={1}
-                max={200}
-                value={recentPageFrom}
-                disabled={isRangeCrawling}
-                onChange={(v) => setRecentPageFrom(v || 1)}
-                className="w-20"
-                placeholder="Từ"
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <Card title={<span className="text-sm text-white font-semibold flex items-center gap-2"><ThunderboltOutlined className="text-violet-400" />Crawl phim mới theo dải trang</span>} className="glass-panel border-0">
+            <div className="space-y-3">
+              <p className="text-xs text-slate-300">Crawl tuần tự từ trang bắt đầu đến trang kết thúc:</p>
+              <div className="flex items-center gap-2">
+                <InputNumber
+                  min={1}
+                  max={200}
+                  value={recentPageFrom}
+                  disabled={isRangeCrawling}
+                  onChange={(v) => setRecentPageFrom(v || 1)}
+                  className="w-20"
+                  placeholder="Từ"
+                />
+                <span className="text-xs text-slate-400">→</span>
+                <InputNumber
+                  min={recentPageFrom}
+                  max={200}
+                  value={recentPageTo}
+                  disabled={isRangeCrawling}
+                  onChange={(v) => setRecentPageTo(v || recentPageFrom)}
+                  className="w-20"
+                  placeholder="Đến"
+                />
+                {isRangeCrawling ? (
+                  <Button danger icon={<StopOutlined />} onClick={handleStopRangeCrawl} className="flex-1">
+                    Dừng
+                  </Button>
+                ) : (
+                  <Button
+                    type="primary"
+                    icon={<CloudDownloadOutlined />}
+                    loading={syncRecentMutation.isPending}
+                    onClick={handleSyncRecentRange}
+                    className="bg-violet-600 flex-1"
+                  >
+                    Bắt đầu
+                  </Button>
+                )}
+              </div>
+              {isRangeCrawling && rangeProgress.total > 0 && (
+                <div className="pt-1">
+                  <div className="flex justify-between text-[11px] text-violet-300 mb-1">
+                    <span>Đang crawl trang {rangeProgress.currentPage}...</span>
+                    <span>{rangeProgress.current}/{rangeProgress.total}</span>
+                  </div>
+                  <Progress
+                    percent={Math.round((rangeProgress.current / rangeProgress.total) * 100)}
+                    size="small"
+                    strokeColor="#8b5cf6"
+                  />
+                </div>
+              )}
+            </div>
+          </Card>
+
+          <Card title={<span className="text-sm text-white font-semibold flex items-center gap-2"><CloudDownloadOutlined className="text-cyan-400" />Crawl phim theo thể loại</span>} className="glass-panel border-0">
+            <div className="space-y-3">
+              <Select
+                showSearch
+                allowClear
+                placeholder="Chọn thể loại phim..."
+                loading={isCategoriesLoading}
+                disabled={isCategoryCrawling}
+                value={selectedCategorySlug}
+                optionFilterProp="label"
+                className="w-full"
+                onChange={(val) => {
+                  setSelectedCategorySlug(val);
+                  setCatMeta(null);
+                }}
+                options={categories.map((cat) => ({
+                  value: cat.slug,
+                  label: `${cat.name} (${cat.slug})`,
+                }))}
               />
-              <span className="text-xs text-slate-400">→</span>
-              <InputNumber
-                min={recentPageFrom}
-                max={200}
-                value={recentPageTo}
-                disabled={isRangeCrawling}
-                onChange={(v) => setRecentPageTo(v || recentPageFrom)}
-                className="w-20"
-                placeholder="Đến"
-              />
-              {isRangeCrawling ? (
-                <Button danger icon={<StopOutlined />} onClick={handleStopRangeCrawl} className="flex-1">
-                  Dừng
-                </Button>
-              ) : (
+              <div className="flex items-center gap-2">
+                <InputNumber
+                  min={1}
+                  max={500}
+                  value={catPageFrom}
+                  disabled={isCategoryCrawling}
+                  onChange={(v) => {
+                    const next = v || 1;
+                    setCatPageFrom(next);
+                    if (catPageTo < next) setCatPageTo(next);
+                  }}
+                  className="w-20"
+                  placeholder="Từ"
+                />
+                <span className="text-xs text-slate-400">→</span>
+                <InputNumber
+                  min={catPageFrom}
+                  max={500}
+                  value={catPageTo}
+                  disabled={isCategoryCrawling}
+                  onChange={(v) => setCatPageTo(v || catPageFrom)}
+                  className="w-20"
+                  placeholder="Đến"
+                />
+                {isCategoryCrawling ? (
+                  <Button danger icon={<StopOutlined />} onClick={handleStopCategoryCrawl} className="flex-1">
+                    Dừng
+                  </Button>
+                ) : (
+                  <Button
+                    type="primary"
+                    icon={<CloudDownloadOutlined />}
+                    loading={syncCategoryMutation.isPending}
+                    onClick={handleSyncCategoryRange}
+                    className="bg-cyan-600 hover:bg-cyan-500 flex-1"
+                  >
+                    Crawl ngay
+                  </Button>
+                )}
+              </div>
+              {selectedCategorySlug === 'chieu-rap' && (
+                <div className="text-[11px] text-amber-300/85">
+                  Tự động dùng endpoint phim chiếu rạp (<code>chieurap: true</code>).
+                </div>
+              )}
+              {catMeta && catMeta.slug === selectedCategorySlug && catMeta.totalItems !== undefined && (
+                <div className="text-[11px] text-cyan-300/85">
+                  Nguồn API có khoảng <strong>{catMeta.totalItems.toLocaleString()}</strong> phim
+                  {catMeta.totalPages ? ` (${catMeta.totalPages.toLocaleString()} trang)` : ''}.
+                </div>
+              )}
+              {isCategoryCrawling && catProgress.total > 0 && (
+                <div className="pt-1">
+                  <div className="flex justify-between text-[11px] text-cyan-300 mb-1">
+                    <span>Đang crawl {selectedCategorySlug} — trang {catProgress.currentPage}...</span>
+                    <span>{catProgress.current}/{catProgress.total}</span>
+                  </div>
+                  <Progress
+                    percent={Math.round((catProgress.current / catProgress.total) * 100)}
+                    size="small"
+                    strokeColor="#06b6d4"
+                  />
+                </div>
+              )}
+            </div>
+          </Card>
+
+          <Card title={<span className="text-sm text-white font-semibold flex items-center gap-2"><CloudDownloadOutlined className="text-amber-400" />Crawl phim chiếu rạp</span>} className="glass-panel border-0">
+            <div className="space-y-3">
+              <p className="text-xs text-slate-300">Đồng bộ phim chiếu rạp (tự gắn cờ <code>chieurap: true</code>):</p>
+              <div className="flex items-center gap-2">
+                <InputNumber
+                  min={1}
+                  max={50}
+                  value={cinemaPage}
+                  onChange={(v) => setCinemaPage(v || 1)}
+                  className="w-20"
+                  placeholder="Trang"
+                />
                 <Button
                   type="primary"
                   icon={<CloudDownloadOutlined />}
-                  loading={syncRecentMutation.isPending}
-                  onClick={handleSyncRecentRange}
-                  className="bg-violet-600 flex-1"
+                  loading={syncCinemaMutation.isPending}
+                  onClick={handleSyncCinemaMovies}
+                  className="bg-amber-600 hover:bg-amber-500 flex-1"
                 >
-                  Bắt đầu
+                  Crawl ngay
                 </Button>
-              )}
-            </div>
-            {isRangeCrawling && rangeProgress.total > 0 && (
-              <div className="pt-1">
-                <div className="flex justify-between text-[11px] text-violet-300 mb-1">
-                  <span>Đang crawl trang {rangeProgress.currentPage}...</span>
-                  <span>{rangeProgress.current}/{rangeProgress.total}</span>
-                </div>
-                <Progress
-                  percent={Math.round((rangeProgress.current / rangeProgress.total) * 100)}
-                  size="small"
-                  strokeColor="#8b5cf6"
-                />
               </div>
-            )}
-          </div>
-        </Card>
+            </div>
+          </Card>
+        </div>
 
-        <Card title={<span className="text-sm text-white font-semibold flex items-center gap-2"><CloudDownloadOutlined className="text-amber-400" />Crawl phim chiếu rạp</span>} className="glass-panel border-0">
-          <div className="space-y-3">
-            <p className="text-xs text-slate-300">Đồng bộ phim chiếu rạp (tự gắn cờ <code>chieurap: true</code>):</p>
-            <div className="flex items-center gap-2">
-              <InputNumber
-                min={1}
-                max={50}
-                value={cinemaPage}
-                onChange={(v) => setCinemaPage(v || 1)}
-                className="w-20"
-                placeholder="Trang"
-              />
-              <Button
-                type="primary"
-                icon={<CloudDownloadOutlined />}
-                loading={syncCinemaMutation.isPending}
-                onClick={handleSyncCinemaMovies}
-                className="bg-amber-600 hover:bg-amber-500 flex-1"
-              >
-                Crawl ngay
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Card title={<span className="text-sm text-white font-semibold flex items-center gap-2"><ThunderboltOutlined className="text-violet-400" />Crawl 1 phim cụ thể</span>} className="glass-panel border-0">
+            <div className="space-y-3">
+              <p className="text-xs text-slate-300">Crawl thông tin & link stream theo slug:</p>
+              <div className="flex gap-2">
+                <Input placeholder="dau-la-dai-luc" value={singleMovieSlug} onChange={(e) => setSingleMovieSlug(e.target.value)} />
+                <Button type="primary" loading={syncMovieMutation.isPending} onClick={handleSyncSingleMovie} className="bg-fuchsia-600">
+                  Crawl
+                </Button>
+              </div>
+            </div>
+          </Card>
+
+          <Card title={<span className="text-sm text-white font-semibold flex items-center gap-2"><SyncOutlined className="text-violet-400" />Đồng bộ Thể loại & Quốc gia</span>} className="glass-panel border-0">
+            <div className="space-y-3">
+              <p className="text-xs text-slate-300">Tự động đồng bộ thể loại và quốc gia mới nhất:</p>
+              <Button block type="dashed" icon={<SyncOutlined />} loading={syncTaxonomiesMutation.isPending} onClick={handleSyncTaxonomies} className="text-violet-300 border-violet-500/30">
+                Đồng bộ ngay
               </Button>
             </div>
-          </div>
-        </Card>
-
-        <Card title={<span className="text-sm text-white font-semibold flex items-center gap-2"><ThunderboltOutlined className="text-violet-400" />Crawl 1 phim cụ thể</span>} className="glass-panel border-0">
-          <div className="space-y-3">
-            <p className="text-xs text-slate-300">Crawl thông tin & link stream theo slug:</p>
-            <div className="flex gap-2">
-              <Input placeholder="dau-la-dai-luc" value={singleMovieSlug} onChange={(e) => setSingleMovieSlug(e.target.value)} />
-              <Button type="primary" loading={syncMovieMutation.isPending} onClick={handleSyncSingleMovie} className="bg-fuchsia-600">
-                Crawl
-              </Button>
-            </div>
-          </div>
-        </Card>
-
-        <Card title={<span className="text-sm text-white font-semibold flex items-center gap-2"><SyncOutlined className="text-violet-400" />Đồng bộ Thể loại & Quốc gia</span>} className="glass-panel border-0">
-          <div className="space-y-3">
-            <p className="text-xs text-slate-300">Tự động đồng bộ thể loại và quốc gia mới nhất:</p>
-            <Button block type="dashed" icon={<SyncOutlined />} loading={syncTaxonomiesMutation.isPending} onClick={handleSyncTaxonomies} className="text-violet-300 border-violet-500/30">
-              Đồng bộ ngay
-            </Button>
-          </div>
-        </Card>
+          </Card>
+        </div>
       </div>
       <Card title={<span className="text-base text-white font-bold">Lịch sử thực thi Crawl</span>} className="glass-panel border-0 shadow-none">
         <Table<CrawlerHistory>
@@ -330,6 +508,8 @@ export default function CrawlPage() {
                     ? 'Phim mới'
                     : taskType === 'cinema_movies'
                     ? 'Chiếu rạp'
+                    : taskType === 'category_movies'
+                    ? 'Theo thể loại'
                     : taskType === 'movie_detail'
                     ? 'Chi tiết phim'
                     : taskType === 'taxonomies'
@@ -340,6 +520,8 @@ export default function CrawlPage() {
                     ? 'blue'
                     : taskType === 'cinema_movies'
                     ? 'orange'
+                    : taskType === 'category_movies'
+                    ? 'cyan'
                     : taskType === 'movie_detail'
                     ? 'purple'
                     : taskType === 'taxonomies'
