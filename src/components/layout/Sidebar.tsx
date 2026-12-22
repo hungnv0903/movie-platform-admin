@@ -62,7 +62,7 @@ export default function Sidebar() {
         </div>
         <div>
           <h1 className="text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-violet-200 via-fuchsia-200 to-violet-300 tracking-tight leading-none">
-            TechFilm
+            BuPhim
           </h1>
           <p className="text-[11px] text-violet-400/60 font-medium tracking-wide mt-1">
             Admin Management
@@ -105,7 +105,7 @@ export default function Sidebar() {
 
       {/* Footer */}
       <div className="mt-auto pt-4 border-t border-violet-500/15 text-[11px] text-violet-400/50 px-2 flex items-center justify-between">
-        <span>TechFilm CMS v1.2</span>
+        <span>BuPhim CMS v1.2</span>
         <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
       </div>
     </aside>

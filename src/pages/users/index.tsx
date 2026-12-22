@@ -123,11 +123,11 @@ export default function UsersPage() {
         message.warning({ content: 'Không có dữ liệu người dùng để xuất!', key: 'export-users' });
         return;
       }
-      exportUsersToExcel(list, `techfilm_nguoi_dung_${Date.now()}.xlsx`);
+      exportUsersToExcel(list, `buphim_nguoi_dung_${Date.now()}.xlsx`);
       message.success({ content: `Đã xuất ${list.length} người dùng ra file Excel!`, key: 'export-users' });
     } catch {
       if (users.length > 0) {
-        exportUsersToExcel(users, `techfilm_nguoi_dung_${Date.now()}.xlsx`);
+        exportUsersToExcel(users, `buphim_nguoi_dung_${Date.now()}.xlsx`);
         message.success({ content: `Đã xuất ${users.length} người dùng ra file Excel!`, key: 'export-users' });
       } else {
         message.error({ content: 'Không thể xuất file Excel', key: 'export-users' });

@@ -148,7 +148,7 @@ export default function ActorsPage() {
         message.warning({ content: 'Không có dữ liệu diễn viên để xuất!', key: 'exporting' });
         return;
       }
-      exportActorsToExcel(exportList, `techfilm_danh_sach_dien_vien_${Date.now()}.xlsx`);
+      exportActorsToExcel(exportList, `buphim_danh_sach_dien_vien_${Date.now()}.xlsx`);
       message.success({ content: `Đã xuất ${exportList.length} diễn viên ra file Excel!`, key: 'exporting' });
     } catch {
       if (actors.length > 0) {

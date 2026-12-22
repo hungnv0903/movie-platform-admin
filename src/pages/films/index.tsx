@@ -149,7 +149,7 @@ export default function FilmsPage() {
       message.warning('Không có dữ liệu phim để xuất!');
       return;
     }
-    exportMoviesToExcel(movies, `techfilm_movies_page_${page}.xlsx`);
+    exportMoviesToExcel(movies, `buphim_movies_page_${page}.xlsx`);
     message.success('Đã xuất file Excel!');
   };
 
@@ -175,7 +175,7 @@ export default function FilmsPage() {
         message.warning({ content: 'Không có dữ liệu phim để xuất!', key: 'export-films-all' });
         return;
       }
-      exportMoviesToExcel(list, `techfilm_movies_all_${Date.now()}.xlsx`);
+      exportMoviesToExcel(list, `buphim_movies_all_${Date.now()}.xlsx`);
       message.success({ content: `Đã xuất ${list.length} phim ra file Excel!`, key: 'export-films-all' });
     } catch (err: unknown) {
       message.error({ content: getErrorMessage(err, 'Không thể xuất file Excel'), key: 'export-films-all' });

@@ -64,7 +64,7 @@ export default function ReportsPage() {
       message.warning('Không có dữ liệu báo cáo để xuất!');
       return;
     }
-    exportReportsToExcel(reports, `techfilm_bao_cao_loi_${Date.now()}.xlsx`);
+    exportReportsToExcel(reports, `buphim_bao_cao_loi_${Date.now()}.xlsx`);
     message.success(`Đã xuất ${reports.length} báo cáo ra file Excel!`);
   };
 

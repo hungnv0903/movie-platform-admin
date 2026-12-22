@@ -41,7 +41,7 @@ export default function Header() {
 
   const currentInfo = pathTitleMap[matchedKey] || {
     title: 'Hệ thống Quản trị',
-    subtitle: 'TechFilm Admin Panel',
+    subtitle: 'BuPhim Admin Panel',
   };
 
   const handleLogout = () => {
@@ -70,7 +70,7 @@ export default function Header() {
       label: (
         <div className="py-1 px-2 border-b border-violet-500/10">
           <p className="font-semibold text-white text-sm">{user?.name || user?.username || 'Admin'}</p>
-          <p className="text-xs text-violet-400">{user?.email || 'admin@techfilm.io'}</p>
+          <p className="text-xs text-violet-400">{user?.email || 'admin@buphim.vercel.app'}</p>
           <span className="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold bg-violet-600/30 text-violet-300 border border-violet-500/20">
             {user?.role?.toUpperCase() || 'ADMIN'}
           </span>

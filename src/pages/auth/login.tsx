@@ -40,7 +40,13 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#0c0817] text-slate-200">
       <Card className="glass-panel w-full max-w-md shadow-glow-violet border-0 rounded-2xl p-8">
-        <h1 className="text-2xl font-black text-white mb-6 tracking-tight">Admin Login</h1>
+        <div className="mb-6 flex items-center gap-3">
+          <img src="/favicon.svg" alt="BuPhim Admin" className="w-10 h-10 rounded-xl shadow-glow-violet" />
+          <div>
+            <h1 className="text-2xl font-black text-white tracking-tight leading-none">BuPhim Admin</h1>
+            <p className="text-xs text-violet-400/70 mt-1">Đăng nhập trang quản trị</p>
+          </div>
+        </div>
         <Form layout="vertical" onFinish={onFinish}>
           <Form.Item name="email" rules={[{ required: true, message: 'Nhập email' }]}>
             <Input prefix={<UserOutlined />} placeholder="Email" className="h-10 bg-violet-900/20 border-violet-500/30 rounded-full px-4 focus:border-violet-400" />

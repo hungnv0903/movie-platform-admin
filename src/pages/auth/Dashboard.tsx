@@ -61,7 +61,7 @@ export default function Dashboard() {
       <div className="glass-panel p-6 rounded-2xl border-0 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-white flex items-center gap-3">
-            <span>TechFilm Control Center</span>
+            <span>BuPhim Control Center</span>
             <Tag color="purple" className="font-semibold text-xs">v1.2 Online</Tag>
           </h1>
           <p className="text-sm text-violet-300/70 mt-1">
