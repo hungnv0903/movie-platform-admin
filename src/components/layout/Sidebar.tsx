@@ -58,7 +58,6 @@ export default function Sidebar() {
       {/* Brand */}
       <Link
         to="/"
-        title="Về trang Dashboard"
         className="mb-6 px-2 py-1.5 -mx-1 rounded-xl flex items-center gap-3"
       >
         <img
