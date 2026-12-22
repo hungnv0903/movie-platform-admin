@@ -6,6 +6,7 @@ import AdminLayout from '@components/layout/AdminLayout';
 
 const LoginPage = lazy(() => import('@pages/auth/login'));
 const Dashboard = lazy(() => import('@pages/auth/Dashboard'));
+const ViewAnalyticsPage = lazy(() => import('@pages/analytics/views'));
 const FilmsPage = lazy(() => import('@pages/films'));
 const SlidersPage = lazy(() => import('@pages/sliders'));
 const FilmFormPage = lazy(() => import('@pages/films/form'));
@@ -65,6 +66,7 @@ export default function App() {
         />
         <Route element={<AdminLayout />}>
           <Route index element={<Dashboard />} />
+          <Route path="analytics/views" element={<ViewAnalyticsPage />} />
           <Route path="films" element={<FilmsPage />} />
           <Route path="sliders" element={<SlidersPage />} />
           <Route path="films/new" element={<FilmFormPage />} />

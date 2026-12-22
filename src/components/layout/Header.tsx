@@ -23,6 +23,7 @@ const pathTitleMap: Record<string, { title: string; subtitle: string }> = {
   '/users': { title: 'Quản lý Người dùng', subtitle: 'Tài khoản & phân quyền hệ thống' },
   '/roles': { title: 'Phân quyền & Vai trò', subtitle: 'Quản lý RBAC và quyền truy cập' },
   '/redis': { title: 'Redis Cache & Memory', subtitle: 'Giám sát bộ nhớ đệm và hiệu năng' },
+  '/analytics/views': { title: 'Báo cáo lượt xem', subtitle: 'Thống kê xu hướng lượt xem theo thời gian' },
   '/': { title: 'Dashboard', subtitle: 'Tổng quan hệ thống & thống kê' },
 };
 

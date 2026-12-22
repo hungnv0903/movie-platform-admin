@@ -24,8 +24,6 @@ import {
 import { Link } from 'react-router-dom';
 import {
   ResponsiveContainer,
-  AreaChart,
-  Area,
   BarChart,
   Bar,
   XAxis,
@@ -154,10 +152,9 @@ function PulseValue({ className = 'h-9 w-20 bg-violet-500/15' }: { className?: s
 export default function Dashboard() {
   const queryClient = useQueryClient();
   const [feedbackTab, setFeedbackTab] = useState<'comments' | 'ratings'>('comments');
-  const [viewRange, setViewRange] = useState<'7' | '28' | '30'>('30');
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const { data: viewStats, isLoading: isViewStatsLoading } = useMovieViewStats();
+  const { data: viewStats, isLoading: isViewStatsLoading } = useMovieViewStats({ range: '7d' });
 
   // Primary lightweight real-data queries
   const { data: recentFilmsData, isLoading: isRecentFilmsLoading } = useFilms({
@@ -242,19 +239,6 @@ export default function Dashboard() {
   const pendingReportItems = reportsData?.items ?? [];
   const recentComments = commentsData?.items ?? [];
   const recentRatings = useMemo(() => ratingsData?.items ?? [], [ratingsData]);
-
-  const dailyViewSeries = useMemo(() => {
-    const all = viewStats?.daily ?? [];
-    const days = Number(viewRange);
-    return all.slice(-days);
-  }, [viewStats, viewRange]);
-
-  const formattedTrackingSince = useMemo(() => {
-    if (!viewStats?.trackingSince) return null;
-    const [y, m, d] = viewStats.trackingSince.split('-');
-    if (!y || !m || !d) return viewStats.trackingSince;
-    return `${d}/${m}/${y}`;
-  }, [viewStats]);
 
   const crawlHistoryItems: CrawlerHistory[] = useMemo(
     () =>
@@ -526,145 +510,49 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      {/* View Stats Over Time */}
-      <Card
-        title={
-          <span className="text-base text-white font-bold flex flex-wrap items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-cyan-400" />
-            Thống kê lượt xem theo thời gian
-            {!isViewStatsLoading && (
-              <Tag color="cyan" className="m-0 text-[11px] font-semibold">
-                Tích lũy: {(viewStats?.totalAllTime ?? 0).toLocaleString()} lượt
-              </Tag>
-            )}
-          </span>
-        }
-        extra={
-          <Segmented
-            size="small"
-            value={viewRange}
-            onChange={(val) => setViewRange(val as '7' | '28' | '30')}
-            options={[
-              { label: '7 ngày', value: '7' },
-              { label: '28 ngày', value: '28' },
-              { label: '30 ngày', value: '30' },
-            ]}
-          />
-        }
-        className="glass-panel border-0 shadow-none"
-      >
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
-          {[
-            {
-              label: 'Hôm nay',
-              sub: 'Tính từ 00:00 (GMT+7)',
-              value: viewStats?.today ?? 0,
-              accent: 'text-cyan-300',
-              border: 'border-cyan-500/20',
-            },
-            {
-              label: '7 ngày qua',
-              sub: 'Bao gồm hôm nay',
-              value: viewStats?.last7Days ?? 0,
-              accent: 'text-violet-300',
-              border: 'border-violet-500/20',
-            },
-            {
-              label: '28 ngày qua',
-              sub: 'Chu kỳ 4 tuần gần nhất',
-              value: viewStats?.last28Days ?? 0,
-              accent: 'text-pink-300',
-              border: 'border-pink-500/20',
-            },
-            {
-              label: 'Tháng gần nhất',
-              sub: '30 ngày qua',
-              value: viewStats?.last30Days ?? 0,
-              accent: 'text-emerald-300',
-              border: 'border-emerald-500/20',
-            },
-          ].map((item) => (
-            <div
-              key={item.label}
-              className={`rounded-xl bg-white/[0.03] border ${item.border} p-3.5`}
-            >
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                {item.label}
-              </div>
-              <div className={`text-2xl font-black mt-1.5 ${item.accent}`}>
-                {isViewStatsLoading ? (
-                  <PulseValue className="h-7 w-16 bg-violet-500/15" />
-                ) : (
-                  item.value.toLocaleString()
-                )}
-              </div>
-              <div className="text-[10px] text-slate-500 mt-1">{item.sub}</div>
+      {/* Compact 7-day View Summary Card */}
+      <div className="glass-panel p-5 rounded-2xl border-0 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-cyan-600/20 text-cyan-400 flex items-center justify-center shrink-0">
+            <TrendingUp className="w-6 h-6" />
+          </div>
+          <div>
+            <div className="text-xs font-bold uppercase tracking-wider text-cyan-300/80">
+              Tổng lượt xem trong 7 ngày
             </div>
-          ))}
+            <div className="flex flex-wrap items-baseline gap-3 mt-1">
+              <span className="text-3xl font-black text-white">
+                {isViewStatsLoading ? (
+                  <PulseValue className="h-8 w-20 bg-cyan-500/15 inline-block align-middle" />
+                ) : (
+                  (viewStats?.last7Days ?? 0).toLocaleString()
+                )}
+              </span>
+              {!isViewStatsLoading && (
+                <span className="text-xs text-slate-400">
+                  Hôm nay:{' '}
+                  <strong className="text-cyan-300">
+                    {(viewStats?.today ?? 0).toLocaleString()}
+                  </strong>{' '}
+                  • Tích lũy:{' '}
+                  <strong className="text-emerald-300">
+                    {(viewStats?.totalAllTime ?? 0).toLocaleString()}
+                  </strong>
+                </span>
+              )}
+            </div>
+          </div>
         </div>
-
-        <div className="h-56 w-full">
-          {isViewStatsLoading ? (
-            <div className="h-full w-full rounded-xl bg-violet-500/10 animate-pulse" />
-          ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={dailyViewSeries} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="dailyViewsArea" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.45} />
-                    <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" vertical={false} />
-                <XAxis
-                  dataKey="label"
-                  stroke="#94a3b8"
-                  fontSize={11}
-                  minTickGap={viewRange === '7' ? 0 : 14}
-                />
-                <YAxis stroke="#94a3b8" fontSize={11} allowDecimals={false} />
-                <Tooltip
-                  content={({ active, payload }) => {
-                    if (!active || !payload?.length) return null;
-                    const row = payload[0].payload as { date: string; label: string; views: number };
-                    const [yy, mm, dd] = row.date.split('-');
-                    return (
-                      <div className="rounded-xl bg-[#130d24] border border-cyan-500/35 px-3 py-2 text-xs shadow-xl">
-                        <div className="font-bold text-white">Ngày {dd}/{mm}/{yy}</div>
-                        <div className="text-cyan-300 font-semibold mt-0.5">
-                          {row.views.toLocaleString()} lượt xem
-                        </div>
-                      </div>
-                    );
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="views"
-                  stroke="#22d3ee"
-                  strokeWidth={2.5}
-                  fill="url(#dailyViewsArea)"
-                  activeDot={{ r: 5, fill: '#22d3ee', stroke: '#0c0817', strokeWidth: 2 }}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          )}
-        </div>
-
-        <div className="text-[11px] text-slate-400 mt-2.5">
-          {isViewStatsLoading ? (
-            'Đang tải dữ liệu lượt xem...'
-          ) : formattedTrackingSince ? (
-            <>
-              Số liệu theo ngày được ghi nhận thực tế từ{' '}
-              <strong className="text-slate-200">{formattedTrackingSince}</strong> (múi giờ Việt Nam).
-              Lượt xem cũ hơn nằm trong tổng tích lũy.
-            </>
-          ) : (
-            'Bộ đếm theo ngày đã sẵn sàng — sẽ tự động tăng ngay khi có lượt xem phim mới.'
-          )}
-        </div>
-      </Card>
+        <Link to="/analytics/views">
+          <Button
+            type="primary"
+            className="bg-cyan-600 hover:bg-cyan-500 font-semibold flex items-center gap-1.5"
+          >
+            Xem chi tiết
+            <ArrowRight className="w-4 h-4" />
+          </Button>
+        </Link>
+      </div>
 
       {/* Charts Row 1: Top Views + Movie Type Distribution */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">

@@ -57,18 +57,16 @@ export function DashboardSkeleton() {
         ))}
       </div>
 
-      {/* View Stats Over Time */}
-      <div className="glass-panel p-6 rounded-2xl border-0 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="h-5 w-64 rounded bg-violet-500/15" />
-          <div className="h-7 w-44 rounded-lg bg-violet-500/15" />
+      {/* Compact 7-day View Summary */}
+      <div className="glass-panel p-5 rounded-2xl border-0 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-cyan-500/15 shrink-0" />
+          <div className="space-y-2">
+            <div className="h-3.5 w-44 rounded bg-violet-500/15" />
+            <div className="h-8 w-32 rounded-lg bg-violet-500/20" />
+          </div>
         </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-24 rounded-xl bg-violet-500/10" />
-          ))}
-        </div>
-        <div className="h-56 w-full rounded-xl bg-violet-500/10" />
+        <div className="h-9 w-32 rounded-lg bg-cyan-500/20" />
       </div>
 
       {/* Charts Row 1 */}
@@ -338,10 +336,46 @@ export function TablePageSkeleton({
   );
 }
 
+export function AnalyticsViewsSkeleton() {
+  return (
+    <div className="space-y-6 animate-pulse">
+      <div className="glass-panel p-6 rounded-2xl border-0 flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-2.5">
+          <div className="h-3.5 w-32 rounded bg-violet-500/15" />
+          <div className="h-8 w-56 rounded-xl bg-violet-500/20" />
+          <div className="h-3 w-72 rounded bg-violet-500/10" />
+        </div>
+        <div className="h-9 w-28 rounded-lg bg-violet-500/15" />
+      </div>
+      <div className="glass-panel p-5 rounded-2xl border-0 flex flex-wrap gap-2">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="h-9 w-24 rounded-lg bg-violet-500/15" />
+        ))}
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="glass-panel p-5 rounded-2xl border-0 space-y-3">
+            <div className="h-3.5 w-28 rounded bg-violet-500/15" />
+            <div className="h-9 w-20 rounded-lg bg-violet-500/20" />
+            <div className="h-3 w-32 rounded bg-violet-500/10" />
+          </div>
+        ))}
+      </div>
+      <div className="glass-panel p-6 rounded-2xl border-0 space-y-4">
+        <div className="h-5 w-52 rounded bg-violet-500/15" />
+        <div className="h-80 w-full rounded-xl bg-violet-500/10" />
+      </div>
+    </div>
+  );
+}
+
 export function RouteSkeleton() {
   const { pathname } = useLocation();
 
   if (pathname === '/') return <DashboardSkeleton />;
+  if (pathname === '/analytics/views' || pathname.startsWith('/analytics/views/')) {
+    return <AnalyticsViewsSkeleton />;
+  }
   if (pathname === '/sliders' || pathname.startsWith('/sliders/')) return <SlidersSkeleton />;
   if (pathname === '/films/new' || pathname.startsWith('/films/edit/')) {
     return <FormPageSkeleton />;

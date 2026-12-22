@@ -60,21 +60,52 @@ export function useFilm(idOrSlug: string) {
   });
 }
 
+export type ViewStatsRange = '24h' | '7d' | '28d' | '90d' | '180d' | '365d' | 'custom';
+
+export interface ViewStatsPoint {
+  date: string;
+  label: string;
+  views: number;
+}
+
+export interface MovieViewStatsParams {
+  range?: Exclude<ViewStatsRange, 'custom'>;
+  from?: string;
+  to?: string;
+}
+
 export interface MovieViewStatsResponse {
+  range: ViewStatsRange;
+  from: string;
+  to: string;
+  granularity: 'day' | 'week' | 'month';
+  dayCount: number;
+  total: number;
+  average: number;
+  peak: ViewStatsPoint | null;
+  series: ViewStatsPoint[];
   today: number;
+  yesterday: number;
   last7Days: number;
   last28Days: number;
   last30Days: number;
   totalAllTime: number;
   trackingSince: string | null;
-  daily: Array<{ date: string; label: string; views: number }>;
+  daily: ViewStatsPoint[];
 }
 
-export function useMovieViewStats() {
+export function useMovieViewStats(params: MovieViewStatsParams = {}) {
+  const isCustom = Boolean(params.from && params.to);
   return useQuery<MovieViewStatsResponse>({
-    queryKey: ['movie-view-stats'],
-    queryFn: () => apiClient.get('/movies/stats/views'),
+    queryKey: ['movie-view-stats', isCustom ? { from: params.from, to: params.to } : { range: params.range || '7d' }],
+    queryFn: () =>
+      apiClient.get('/movies/stats/views', {
+        params: isCustom
+          ? { from: params.from, to: params.to }
+          : { range: params.range || '7d' },
+      }),
     staleTime: 60 * 1000,
+    enabled: !((params.from && !params.to) || (!params.from && params.to)),
   });
 }
 
