@@ -102,6 +102,41 @@ export function useSyncCategoryMovies() {
   });
 }
 
+export interface SyncCountryMoviesResponse {
+  synced?: number;
+  failed?: number;
+  total?: number;
+  country?: string;
+  page?: number;
+  totalItems?: number;
+  totalPages?: number;
+  message?: string;
+  is_success?: boolean;
+}
+
+export function useSyncCountryMovies() {
+  const queryClient = useQueryClient();
+  return useMutation<
+    SyncCountryMoviesResponse,
+    unknown,
+    { slug: string; page?: number; limit?: number }
+  >({
+    mutationFn: ({ slug, page = 1, limit = 24 }) =>
+      apiClient.post(
+        `/crawler/country/${encodeURIComponent(slug)}`,
+        {},
+        { params: { page, limit } },
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['crawler-history'] });
+      queryClient.invalidateQueries({ queryKey: ['crawler-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['films'] });
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
+      queryClient.invalidateQueries({ queryKey: ['countries'] });
+    },
+  });
+}
+
 export function useSyncMovieDetail() {
   const queryClient = useQueryClient();
   return useMutation({

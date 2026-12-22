@@ -78,6 +78,8 @@ function getCrawlerTaskMeta(taskType?: string): { label: string; color: string }
       return { label: 'Chiếu rạp', color: 'orange' };
     case 'category_movies':
       return { label: 'Theo thể loại', color: 'cyan' };
+    case 'country_movies':
+      return { label: 'Theo quốc gia', color: 'geekblue' };
     case 'movie_detail':
       return { label: 'Chi tiết phim', color: 'purple' };
     case 'taxonomies':

@@ -29,10 +29,12 @@ import {
   useSyncRecentMovies,
   useSyncCinemaMovies,
   useSyncCategoryMovies,
+  useSyncCountryMovies,
   useSyncMovieDetail,
   useSyncTaxonomies,
 } from '@hooks/useCrawler';
 import { useCategories } from '@hooks/useCategories';
+import { useCountries } from '@hooks/useCountries';
 import { CrawlerHistory } from '@types';
 
 export default function CrawlPage() {
@@ -59,6 +61,17 @@ export default function CrawlPage() {
   });
   const [catMeta, setCatMeta] = useState<{ slug: string; totalItems?: number; totalPages?: number } | null>(null);
   const stopCategoryRef = useRef(false);
+  const [selectedCountrySlug, setSelectedCountrySlug] = useState<string | undefined>(undefined);
+  const [countryPageFrom, setCountryPageFrom] = useState<number>(1);
+  const [countryPageTo, setCountryPageTo] = useState<number>(1);
+  const [isCountryCrawling, setIsCountryCrawling] = useState(false);
+  const [countryProgress, setCountryProgress] = useState<{ current: number; total: number; currentPage: number }>({
+    current: 0,
+    total: 0,
+    currentPage: 1,
+  });
+  const [countryMeta, setCountryMeta] = useState<{ slug: string; totalItems?: number; totalPages?: number } | null>(null);
+  const stopCountryRef = useRef(false);
   const [singleMovieSlug, setSingleMovieSlug] = useState('');
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [selectedHistory, setSelectedHistory] = useState<CrawlerHistory | null>(null);
@@ -66,10 +79,12 @@ export default function CrawlPage() {
   const { data, isLoading, refetch, isFetching } = useCrawlerHistory(page, pageSize);
   const { data: dash, isLoading: isDashLoading } = useCrawlerDashboard();
   const { data: categories = [], isLoading: isCategoriesLoading } = useCategories();
+  const { data: countries = [], isLoading: isCountriesLoading } = useCountries();
 
   const syncRecentMutation = useSyncRecentMovies();
   const syncCinemaMutation = useSyncCinemaMovies();
   const syncCategoryMutation = useSyncCategoryMovies();
+  const syncCountryMutation = useSyncCountryMovies();
   const syncMovieMutation = useSyncMovieDetail();
   const syncTaxonomiesMutation = useSyncTaxonomies();
 
@@ -215,6 +230,77 @@ export default function CrawlPage() {
 
   const handleStopCategoryCrawl = () => {
     stopCategoryRef.current = true;
+  };
+
+  const handleSyncCountryRange = async () => {
+    if (!selectedCountrySlug) {
+      message.warning('Vui lòng chọn quốc gia cần crawl!');
+      return;
+    }
+    const start = Math.max(1, countryPageFrom);
+    const end = Math.max(start, countryPageTo);
+    const totalPages = end - start + 1;
+
+    stopCountryRef.current = false;
+    setIsCountryCrawling(true);
+    setCountryProgress({ current: 0, total: totalPages, currentPage: start });
+
+    let successPages = 0;
+    let failedPages = 0;
+    let totalSyncedMovies = 0;
+
+    try {
+      for (let p = start; p <= end; p++) {
+        if (stopCountryRef.current) {
+          message.warning(
+            `Đã dừng crawl quốc gia "${selectedCountrySlug}" ở trang ${p}. Hoàn thành ${successPages}/${totalPages} trang (${totalSyncedMovies} phim).`,
+          );
+          break;
+        }
+        setCountryProgress({ current: p - start, total: totalPages, currentPage: p });
+        try {
+          const res = await syncCountryMutation.mutateAsync({
+            slug: selectedCountrySlug,
+            page: p,
+            limit: 24,
+          });
+          if (res?.totalItems !== undefined || res?.totalPages !== undefined) {
+            setCountryMeta({
+              slug: selectedCountrySlug,
+              totalItems: res.totalItems,
+              totalPages: res.totalPages,
+            });
+          }
+          if (res?.is_success === false) {
+            failedPages++;
+          } else {
+            successPages++;
+            totalSyncedMovies += res?.synced ?? 0;
+          }
+        } catch {
+          failedPages++;
+        }
+        setCountryProgress({ current: p - start + 1, total: totalPages, currentPage: p });
+      }
+      if (!stopCountryRef.current) {
+        if (failedPages === 0) {
+          message.success(
+            `Đã crawl quốc gia "${selectedCountrySlug}" (${successPages} trang, ${totalSyncedMovies} phim)!`,
+          );
+        } else {
+          message.warning(
+            `Hoàn tất quốc gia "${selectedCountrySlug}": ${successPages} trang OK (${totalSyncedMovies} phim), ${failedPages} trang lỗi.`,
+          );
+        }
+      }
+    } finally {
+      setIsCountryCrawling(false);
+      stopCountryRef.current = false;
+    }
+  };
+
+  const handleStopCountryCrawl = () => {
+    stopCountryRef.current = true;
   };
 
   const handleSyncTaxonomies = async () => {
@@ -437,6 +523,90 @@ export default function CrawlPage() {
             </div>
           </Card>
 
+          <Card title={<span className="text-sm text-white font-semibold flex items-center gap-2"><CloudDownloadOutlined className="text-indigo-400" />Crawl phim theo quốc gia</span>} className="glass-panel border-0">
+            <div className="space-y-3">
+              <Select
+                showSearch
+                allowClear
+                placeholder="Chọn quốc gia..."
+                loading={isCountriesLoading}
+                disabled={isCountryCrawling}
+                value={selectedCountrySlug}
+                optionFilterProp="label"
+                className="w-full"
+                onChange={(val) => {
+                  setSelectedCountrySlug(val);
+                  setCountryMeta(null);
+                }}
+                options={countries.map((cnt) => ({
+                  value: cnt.slug,
+                  label: `${cnt.name} (${cnt.slug})`,
+                }))}
+              />
+              <div className="flex items-center gap-2">
+                <InputNumber
+                  min={1}
+                  max={600}
+                  value={countryPageFrom}
+                  disabled={isCountryCrawling}
+                  onChange={(v) => {
+                    const next = v || 1;
+                    setCountryPageFrom(next);
+                    if (countryPageTo < next) setCountryPageTo(next);
+                  }}
+                  className="w-20"
+                  placeholder="Từ"
+                />
+                <span className="text-xs text-slate-400">→</span>
+                <InputNumber
+                  min={countryPageFrom}
+                  max={600}
+                  value={countryPageTo}
+                  disabled={isCountryCrawling}
+                  onChange={(v) => setCountryPageTo(v || countryPageFrom)}
+                  className="w-20"
+                  placeholder="Đến"
+                />
+                {isCountryCrawling ? (
+                  <Button danger icon={<StopOutlined />} onClick={handleStopCountryCrawl} className="flex-1">
+                    Dừng
+                  </Button>
+                ) : (
+                  <Button
+                    type="primary"
+                    icon={<CloudDownloadOutlined />}
+                    loading={syncCountryMutation.isPending}
+                    onClick={handleSyncCountryRange}
+                    className="bg-indigo-600 hover:bg-indigo-500 flex-1"
+                  >
+                    Crawl ngay
+                  </Button>
+                )}
+              </div>
+              {countryMeta && countryMeta.slug === selectedCountrySlug && countryMeta.totalItems !== undefined && (
+                <div className="text-[11px] text-indigo-300/90">
+                  Nguồn API có khoảng <strong>{countryMeta.totalItems.toLocaleString()}</strong> phim
+                  {countryMeta.totalPages ? ` (${countryMeta.totalPages.toLocaleString()} trang)` : ''}.
+                </div>
+              )}
+              {isCountryCrawling && countryProgress.total > 0 && (
+                <div className="pt-1">
+                  <div className="flex justify-between text-[11px] text-indigo-300 mb-1">
+                    <span>Đang crawl {selectedCountrySlug} — trang {countryProgress.currentPage}...</span>
+                    <span>{countryProgress.current}/{countryProgress.total}</span>
+                  </div>
+                  <Progress
+                    percent={Math.round((countryProgress.current / countryProgress.total) * 100)}
+                    size="small"
+                    strokeColor="#6366f1"
+                  />
+                </div>
+              )}
+            </div>
+          </Card>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card title={<span className="text-sm text-white font-semibold flex items-center gap-2"><CloudDownloadOutlined className="text-amber-400" />Crawl phim chiếu rạp</span>} className="glass-panel border-0">
             <div className="space-y-3">
               <p className="text-xs text-slate-300">Đồng bộ phim chiếu rạp (tự gắn cờ <code>chieurap: true</code>):</p>
@@ -461,9 +631,7 @@ export default function CrawlPage() {
               </div>
             </div>
           </Card>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Card title={<span className="text-sm text-white font-semibold flex items-center gap-2"><ThunderboltOutlined className="text-violet-400" />Crawl 1 phim cụ thể</span>} className="glass-panel border-0">
             <div className="space-y-3">
               <p className="text-xs text-slate-300">Crawl thông tin & link stream theo slug:</p>
@@ -510,6 +678,8 @@ export default function CrawlPage() {
                     ? 'Chiếu rạp'
                     : taskType === 'category_movies'
                     ? 'Theo thể loại'
+                    : taskType === 'country_movies'
+                    ? 'Theo quốc gia'
                     : taskType === 'movie_detail'
                     ? 'Chi tiết phim'
                     : taskType === 'taxonomies'
@@ -522,6 +692,8 @@ export default function CrawlPage() {
                     ? 'orange'
                     : taskType === 'category_movies'
                     ? 'cyan'
+                    : taskType === 'country_movies'
+                    ? 'geekblue'
                     : taskType === 'movie_detail'
                     ? 'purple'
                     : taskType === 'taxonomies'
