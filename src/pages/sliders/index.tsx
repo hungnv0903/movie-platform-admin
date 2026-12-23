@@ -7,6 +7,7 @@ import {
   Input,
   InputNumber,
   Radio,
+  Select,
   Space,
   Spin,
   Tag,
@@ -16,17 +17,20 @@ import {
 import {
   ArrowDownOutlined,
   ArrowUpOutlined,
+  ClockCircleOutlined,
   DeleteOutlined,
   PictureOutlined,
   PlusOutlined,
   ReloadOutlined,
   SaveOutlined,
   SearchOutlined,
+  SyncOutlined,
 } from '@ant-design/icons';
 import { SlidersHorizontal } from 'lucide-react';
 import {
   useAdminSlider,
   useUpdateAdminSlider,
+  useRefreshHomeSlider,
   useSyncSliderBackdrops,
   SliderMode,
 } from '@hooks/useSliders';
@@ -38,13 +42,52 @@ import { SlidersSkeleton } from '@components/common/PageSkeleton';
 
 const FALLBACK_POSTER = 'https://placehold.co/120x68/1a102f/a855f7?text=No+Image';
 
+const REFRESH_INTERVAL_OPTIONS = [
+  { value: 0, label: 'Luôn mới nhất (mỗi lần crawl)' },
+  { value: 24, label: 'Mỗi 1 ngày (24 giờ)' },
+  { value: 48, label: 'Mỗi 2 ngày (48 giờ)' },
+  { value: 72, label: 'Mỗi 3 ngày (72 giờ)' },
+  { value: 168, label: 'Mỗi 7 ngày (1 tuần)' },
+];
+
+function formatDateTime(iso?: string | null): string {
+  if (!iso) return 'Chưa có';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return 'Chưa có';
+  return date.toLocaleString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function formatCountdown(iso?: string | null): string {
+  if (!iso) return '—';
+  const target = new Date(iso).getTime();
+  if (Number.isNaN(target)) return '—';
+  const diffMs = target - Date.now();
+  if (diffMs <= 0) return 'đã đến hạn cập nhật';
+  const totalMinutes = Math.floor(diffMs / 60_000);
+  if (totalMinutes < 1) return 'còn dưới 1 phút';
+  const days = Math.floor(totalMinutes / (60 * 24));
+  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+  const minutes = totalMinutes % 60;
+  if (days > 0) return `còn ${days} ngày ${hours} giờ`;
+  if (hours > 0) return `còn ${hours} giờ ${minutes} phút`;
+  return `còn ${minutes} phút`;
+}
+
 export default function SlidersPage() {
   const { data: sliderData, isLoading, isFetching, refetch } = useAdminSlider();
   const updateMutation = useUpdateAdminSlider();
+  const refreshMutation = useRefreshHomeSlider();
   const syncBackdropsMutation = useSyncSliderBackdrops();
 
   const [mode, setMode] = useState<SliderMode>('latest');
   const [limit, setLimit] = useState<number>(6);
+  const [refreshIntervalHours, setRefreshIntervalHours] = useState<number>(48);
   const [selectedMovies, setSelectedMovies] = useState<Movie[]>([]);
   const [searchText, setSearchText] = useState('');
   const debouncedSearch = useDebounce(searchText, 350);
@@ -53,6 +96,11 @@ export default function SlidersPage() {
     if (!sliderData) return;
     setMode(sliderData.mode === 'manual' ? 'manual' : 'latest');
     setLimit(sliderData.limit || 6);
+    setRefreshIntervalHours(
+      typeof sliderData.refresh_interval_hours === 'number'
+        ? sliderData.refresh_interval_hours
+        : 48
+    );
     setSelectedMovies(sliderData.selected_movies || []);
   }, [sliderData]);
 
@@ -105,10 +153,20 @@ export default function SlidersPage() {
         mode,
         limit,
         movie_ids: selectedMovies.map((m) => m._id),
+        refresh_interval_hours: refreshIntervalHours,
       });
       message.success('Đã lưu cấu hình slider trang chủ!');
     } catch (err: unknown) {
       message.error(getErrorMessage(err, 'Không thể lưu cấu hình slider'));
+    }
+  };
+
+  const handleRefreshSnapshot = async () => {
+    try {
+      await refreshMutation.mutateAsync();
+      message.success('Đã chốt lại danh sách phim mới nhất cho slider!');
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Không thể chốt lại slider lúc này'));
     }
   };
 
@@ -194,27 +252,79 @@ export default function SlidersPage() {
             </Radio.Group>
             <p className="text-xs text-slate-400">
               {mode === 'latest'
-                ? 'Hệ thống tự động lấy các phim công khai mới nhất theo năm phát hành và ngày tạo.'
+                ? 'Hệ thống tự động chọn các phim công khai mới nhất và giữ ổn định theo chu kỳ đã chọn (mặc định 2 ngày đổi một lần).'
                 : 'Hiển thị đúng các phim bạn đã chọn bên dưới theo thứ tự ưu tiên (nếu trống sẽ tự fallback về phim mới nhất).'}
             </p>
           </div>
 
-          <div className="space-y-2 shrink-0">
-            <div className="text-xs font-bold uppercase tracking-wider text-violet-300/70">
-              Số lượng slide tối đa
-            </div>
-            <div className="flex items-center gap-2">
-              <InputNumber
-                min={1}
-                max={12}
-                value={limit}
-                onChange={(val) => setLimit(typeof val === 'number' ? val : 6)}
-                className="w-28"
+          <div className="flex flex-wrap items-start gap-6 shrink-0">
+            <div className="space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-violet-300/70">
+                Chu kỳ đổi slider
+              </div>
+              <Select
+                value={refreshIntervalHours}
+                onChange={(val) => setRefreshIntervalHours(val)}
+                options={REFRESH_INTERVAL_OPTIONS}
+                className="w-60"
+                disabled={mode !== 'latest'}
               />
-              <span className="text-xs text-slate-400">phim (1 – 12)</span>
+            </div>
+
+            <div className="space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-violet-300/70">
+                Số lượng slide tối đa
+              </div>
+              <div className="flex items-center gap-2">
+                <InputNumber
+                  min={1}
+                  max={12}
+                  value={limit}
+                  onChange={(val) => setLimit(typeof val === 'number' ? val : 6)}
+                  className="w-28"
+                />
+                <span className="text-xs text-slate-400">phim (1 – 12)</span>
+              </div>
             </div>
           </div>
         </div>
+
+        {mode === 'latest' && (
+          <div className="mt-5 pt-4 border-t border-violet-500/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-300">
+              <span className="inline-flex items-center gap-1.5">
+                <ClockCircleOutlined className="text-violet-400" />
+                <span className="text-slate-400">Cập nhật gần nhất:</span>
+                <span className="font-semibold text-white">
+                  {sliderData?.refresh_interval_hours === 0
+                    ? 'Tự động theo thời gian thực'
+                    : formatDateTime(sliderData?.last_refreshed_at)}
+                </span>
+              </span>
+              {sliderData?.refresh_interval_hours !== 0 && sliderData?.next_refresh_at && (
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="text-slate-400">Đổi tiếp theo:</span>
+                  <Tag color="geekblue" className="mr-0">
+                    {formatDateTime(sliderData.next_refresh_at)} (
+                    {formatCountdown(sliderData.next_refresh_at)})
+                  </Tag>
+                </span>
+              )}
+            </div>
+
+            <Tooltip title="Bỏ qua chu kỳ chờ và chốt ngay các phim mới nhất hiện có làm slider">
+              <Button
+                icon={<SyncOutlined spin={refreshMutation.isPending} />}
+                loading={refreshMutation.isPending}
+                onClick={handleRefreshSnapshot}
+                disabled={isLoading}
+                className="shrink-0"
+              >
+                Chốt phim mới ngay
+              </Button>
+            </Tooltip>
+          </div>
+        )}
       </Card>
 
       {/* Manual Selection Workspace */}
