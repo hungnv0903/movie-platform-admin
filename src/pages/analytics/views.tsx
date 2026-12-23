@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card, DatePicker, Modal, Radio, Space, Tag, message } from 'antd';
+import { Button, Card, DatePicker, Empty, Modal, Radio, Space, Tag, message } from 'antd';
 import dayjs, { Dayjs } from 'dayjs';
 import {
   ArrowLeft,
   Calendar,
   Eye,
+  Film,
+  Flame,
   RefreshCw,
   TrendingUp,
   Award,
@@ -140,6 +142,30 @@ export default function ViewAnalyticsPage() {
 
   const series = stats?.series ?? [];
   const showAllDots = series.length <= 32;
+  const topMovies = stats?.topMovies ?? [];
+  const maxTopViews = topMovies.length > 0 ? Math.max(1, topMovies[0].views) : 1;
+
+  const activeRangeBadgeLabel =
+    activeRange === 'custom' && appliedCustom
+      ? `${formatDateVN(appliedCustom.from)} → ${formatDateVN(appliedCustom.to)}`
+      : RANGE_LABELS[activeRange];
+
+  const getRankStyle = (rank: number) => {
+    if (rank === 1) return 'bg-amber-500/20 text-amber-300 border-amber-400/40';
+    if (rank === 2) return 'bg-slate-300/15 text-slate-200 border-slate-300/35';
+    if (rank === 3) return 'bg-orange-500/20 text-orange-300 border-orange-400/40';
+    return 'bg-violet-500/15 text-violet-300 border-violet-500/25';
+  };
+
+  const getMovieTypeLabel = (type?: string) => {
+    if (type === 'series' || type === 'phim-bo') return 'Phim bộ';
+    if (type === 'single' || type === 'phim-le') return 'Phim lẻ';
+    if (type === 'hoathinh' || type === 'hoat-hinh') return 'Hoạt hình';
+    if (type === 'tvshows' || type === 'tv-shows') return 'TV Shows';
+    return '';
+  };
+
+  const FALLBACK_POSTER = 'https://placehold.co/96x128/1a102f/a855f7?text=No+Img';
 
   return (
     <div className="space-y-6">
@@ -474,6 +500,138 @@ export default function ViewAnalyticsPage() {
             </>
           ) : (
             'Bộ đếm theo ngày đã sẵn sàng — biểu đồ sẽ tự cập nhật ngay khi có lượt xem phim mới.'
+          )}
+        </div>
+      </Card>
+
+      {/* Top Most-Viewed Movies by Selected Period */}
+      <Card
+        title={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="text-base text-white font-bold flex items-center gap-2">
+              <Flame className="w-4 h-4 text-amber-400" />
+              Top phim có lượt xem nhiều nhất
+            </span>
+            <Tag color="cyan" className="m-0 text-[11px] font-medium">
+              {activeRangeBadgeLabel}
+            </Tag>
+            {topMovies.length > 0 && (
+              <Tag color="purple" className="m-0 text-[11px]">
+                Top {topMovies.length}
+              </Tag>
+            )}
+          </div>
+        }
+        className="glass-panel border-0 shadow-none"
+      >
+        {isLoading ? (
+          <div className="space-y-3">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <div key={n} className="h-16 w-full rounded-xl bg-violet-500/10 animate-pulse" />
+            ))}
+          </div>
+        ) : topMovies.length === 0 ? (
+          <Empty
+            image={<Film className="w-10 h-10 text-violet-400/50 mx-auto mb-2" />}
+            description={
+              <div className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
+                {stats?.topMoviesTrackingSince ? (
+                  <>
+                    Chưa có lượt xem theo phim nào được ghi nhận trong khoảng thời gian này.
+                    <br />
+                    Dữ liệu xếp hạng theo phim bắt đầu từ{' '}
+                    <strong className="text-slate-200">{formatDateVN(stats.topMoviesTrackingSince)}</strong>.
+                  </>
+                ) : (
+                  'Bộ đếm lượt xem chi tiết theo từng phim theo ngày đã sẵn sàng. Bảng xếp hạng sẽ tự cập nhật ngay khi có lượt xem phim mới.'
+                )}
+              </div>
+            }
+          />
+        ) : (
+          <div className="space-y-2.5">
+            {topMovies.map((movie, idx) => {
+              const rank = idx + 1;
+              const pct = Math.max(4, Math.round((movie.views / maxTopViews) * 100));
+              const typeLabel = getMovieTypeLabel(movie.type);
+              return (
+                <div
+                  key={movie._id}
+                  className="flex items-center gap-3.5 p-3 rounded-xl bg-white/[0.025] border border-violet-500/15 hover:border-cyan-500/30 transition-colors"
+                >
+                  <div
+                    className={`w-8 h-8 rounded-lg border flex items-center justify-center text-xs font-black shrink-0 ${getRankStyle(rank)}`}
+                  >
+                    #{rank}
+                  </div>
+
+                  <img
+                    src={movie.poster_url || movie.thumb_url || FALLBACK_POSTER}
+                    alt={movie.name}
+                    className="w-10 h-14 object-cover rounded-lg shrink-0 border border-violet-500/20 bg-black/40"
+                    onError={(e) => {
+                      e.currentTarget.src = FALLBACK_POSTER;
+                    }}
+                  />
+
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <span className="text-sm font-bold text-white truncate max-w-full">
+                        {movie.name}
+                      </span>
+                      {movie.origin_name && (
+                        <span className="text-xs text-slate-400 truncate max-w-[260px]">
+                          {movie.origin_name}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
+                      {movie.year && <span>{movie.year}</span>}
+                      {movie.quality && (
+                        <Tag color="geekblue" className="m-0 text-[10px] px-1.5 py-0 leading-4">
+                          {movie.quality}
+                        </Tag>
+                      )}
+                      {typeLabel && (
+                        <Tag className="m-0 text-[10px] px-1.5 py-0 leading-4 border-violet-500/30 text-violet-300 bg-violet-500/10">
+                          {typeLabel}
+                        </Tag>
+                      )}
+                    </div>
+
+                    <div className="h-1.5 w-full max-w-md rounded-full bg-white/5 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-violet-500 transition-all duration-300"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="text-right shrink-0 pl-2">
+                    <div className="text-base font-black text-cyan-300 tabular-nums leading-tight">
+                      {movie.views.toLocaleString()}
+                    </div>
+                    <div className="text-[10px] text-slate-400 mt-0.5">lượt trong kỳ</div>
+                    <div className="text-[10px] text-emerald-300/80 mt-0.5 tabular-nums">
+                      Tổng: {(movie.totalViews ?? 0).toLocaleString()}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="text-[11px] text-slate-400 mt-4 pt-2.5 border-t border-violet-500/10">
+          {stats?.topMoviesTrackingSince ? (
+            <>
+              Xếp hạng theo kỳ được tính từ bảng thống kê lượt xem phim theo ngày (ghi nhận từ{' '}
+              <strong className="text-slate-200">{formatDateVN(stats.topMoviesTrackingSince)}</strong>).
+              Số <strong className="text-emerald-300">Tổng</strong> bên dưới là lượt xem tích lũy toàn thời gian của phim.
+            </>
+          ) : (
+            'Ghi chú: lượt xem cũ trước bản cập nhật chỉ lưu tổng tích lũy của từng phim (chưa tách theo ngày), nên bảng xếp hạng theo từng kỳ sẽ tích lũy dữ liệu thực kể từ hôm nay.'
           )}
         </div>
       </Card>

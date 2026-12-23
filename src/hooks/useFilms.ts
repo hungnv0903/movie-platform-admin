@@ -74,6 +74,20 @@ export interface MovieViewStatsParams {
   to?: string;
 }
 
+export interface TopViewedMovieItem {
+  _id: string;
+  name: string;
+  slug: string;
+  origin_name?: string;
+  thumb_url?: string;
+  poster_url?: string;
+  year?: number;
+  quality?: string;
+  type?: string;
+  views: number;
+  totalViews: number;
+}
+
 export interface MovieViewStatsResponse {
   range: ViewStatsRange;
   from: string;
@@ -92,6 +106,8 @@ export interface MovieViewStatsResponse {
   totalAllTime: number;
   trackingSince: string | null;
   daily: ViewStatsPoint[];
+  topMovies?: TopViewedMovieItem[];
+  topMoviesTrackingSince?: string | null;
 }
 
 export function useMovieViewStats(params: MovieViewStatsParams = {}) {
