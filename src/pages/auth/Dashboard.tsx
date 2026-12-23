@@ -24,6 +24,8 @@ import {
 import { Link } from 'react-router-dom';
 import {
   ResponsiveContainer,
+  LineChart,
+  Line,
   BarChart,
   Bar,
   XAxis,
@@ -34,7 +36,7 @@ import {
   Cell,
   CartesianGrid,
 } from 'recharts';
-import { useFilms, useMovieViewStats } from '@hooks/useFilms';
+import { useFilms, useMovieViewStats, ViewStatsPoint } from '@hooks/useFilms';
 import { useActors } from '@hooks/useActors';
 import { useUsers } from '@hooks/useUsers';
 import { useCategories } from '@hooks/useCategories';
@@ -239,6 +241,9 @@ export default function Dashboard() {
   const pendingReportItems = reportsData?.items ?? [];
   const recentComments = commentsData?.items ?? [];
   const recentRatings = useMemo(() => ratingsData?.items ?? [], [ratingsData]);
+  const last7DaysSeries = useMemo(() => viewStats?.series ?? [], [viewStats]);
+  const all7DaysZero =
+    last7DaysSeries.length > 0 && last7DaysSeries.every((point) => point.views === 0);
 
   const crawlHistoryItems: CrawlerHistory[] = useMemo(
     () =>
@@ -510,49 +515,94 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      {/* Compact 7-day View Summary Card */}
-      <div className="glass-panel p-5 rounded-2xl border-0 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-cyan-600/20 text-cyan-400 flex items-center justify-center shrink-0">
-            <TrendingUp className="w-6 h-6" />
-          </div>
-          <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-cyan-300/80">
-              Tổng lượt xem trong 7 ngày
-            </div>
-            <div className="flex flex-wrap items-baseline gap-3 mt-1">
-              <span className="text-3xl font-black text-white">
-                {isViewStatsLoading ? (
-                  <PulseValue className="h-8 w-20 bg-cyan-500/15 inline-block align-middle" />
-                ) : (
-                  (viewStats?.last7Days ?? 0).toLocaleString()
-                )}
-              </span>
-              {!isViewStatsLoading && (
-                <span className="text-xs text-slate-400">
-                  Hôm nay:{' '}
-                  <strong className="text-cyan-300">
-                    {(viewStats?.today ?? 0).toLocaleString()}
-                  </strong>{' '}
-                  • Tích lũy:{' '}
-                  <strong className="text-emerald-300">
-                    {(viewStats?.totalAllTime ?? 0).toLocaleString()}
-                  </strong>
-                </span>
-              )}
-            </div>
-          </div>
+      {/* 7-day Views LineChart Card (styled like Top Views card) */}
+      <Card
+        title={
+          <span className="text-base text-white font-bold flex flex-wrap items-center gap-2">
+            <TrendingUp className="w-4 h-4 text-cyan-400" />
+            Tổng lượt xem trong 7 ngày
+            {!isViewStatsLoading && (
+              <Tag color="cyan" className="m-0 text-xs font-semibold">
+                {(viewStats?.last7Days ?? 0).toLocaleString()} lượt
+              </Tag>
+            )}
+          </span>
+        }
+        extra={
+          <Link to="/analytics/views" className="text-xs text-cyan-300 hover:text-white">
+            Xem chi tiết &rarr;
+          </Link>
+        }
+        className="glass-panel border-0 shadow-none"
+      >
+        <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400 mb-3">
+          <span>
+            Hôm nay:{' '}
+            <strong className="text-cyan-300">
+              {isViewStatsLoading ? '—' : (viewStats?.today ?? 0).toLocaleString()}
+            </strong>
+          </span>
+          <span>
+            Tích lũy toàn thời gian:{' '}
+            <strong className="text-emerald-300">
+              {isViewStatsLoading ? '—' : (viewStats?.totalAllTime ?? 0).toLocaleString()}
+            </strong>
+          </span>
         </div>
-        <Link to="/analytics/views">
-          <Button
-            type="primary"
-            className="bg-cyan-600 hover:bg-cyan-500 font-semibold flex items-center gap-1.5"
-          >
-            Xem chi tiết
-            <ArrowRight className="w-4 h-4" />
-          </Button>
-        </Link>
-      </div>
+        <div className="h-72 w-full">
+          {isViewStatsLoading ? (
+            <div className="h-full w-full rounded-xl bg-violet-500/10 animate-pulse" />
+          ) : last7DaysSeries.length === 0 ? (
+            <div className="h-full flex flex-col items-center justify-center text-slate-400 text-sm">
+              <TrendingUp className="w-8 h-8 mb-2 opacity-40" />
+              <span>Chưa có dữ liệu lượt xem trong 7 ngày gần nhất</span>
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={last7DaysSeries} margin={{ top: 10, right: 16, left: -12, bottom: 10 }}>
+                <defs>
+                  <linearGradient id="views7dLine" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#8b5cf6" />
+                    <stop offset="100%" stopColor="#22d3ee" />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" vertical={false} />
+                <XAxis dataKey="label" stroke="#94a3b8" fontSize={11} />
+                <YAxis stroke="#94a3b8" fontSize={11} allowDecimals={false} />
+                <Tooltip
+                  cursor={{ stroke: 'rgba(139,92,246,0.35)', strokeDasharray: '4 4' }}
+                  content={({ active, payload }) => {
+                    if (!active || !payload?.length) return null;
+                    const row = payload[0].payload as ViewStatsPoint;
+                    const [yy, mm, dd] = row.date.split('-');
+                    return (
+                      <div className="rounded-xl bg-[#130d24] border border-cyan-500/35 px-3 py-2 text-xs shadow-xl">
+                        <div className="font-bold text-white">Ngày {dd}/{mm}/{yy}</div>
+                        <div className="text-cyan-300 font-semibold mt-1">
+                          Lượt xem: {row.views.toLocaleString()}
+                        </div>
+                      </div>
+                    );
+                  }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="views"
+                  stroke="url(#views7dLine)"
+                  strokeWidth={3}
+                  dot={{ r: 4, fill: '#22d3ee', stroke: '#0c0817', strokeWidth: 2 }}
+                  activeDot={{ r: 6, fill: '#a855f7', stroke: '#ffffff', strokeWidth: 2 }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+        {all7DaysZero && (
+          <div className="text-[11px] text-amber-300/80 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-1.5 mt-2">
+            Chưa phát sinh lượt xem theo ngày trong 7 ngày qua — biểu đồ sẽ tự động cập nhật khi có lượt xem phim.
+          </div>
+        )}
+      </Card>
 
       {/* Charts Row 1: Top Views + Movie Type Distribution */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">

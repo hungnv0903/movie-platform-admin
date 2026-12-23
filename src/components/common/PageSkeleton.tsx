@@ -57,16 +57,13 @@ export function DashboardSkeleton() {
         ))}
       </div>
 
-      {/* Compact 7-day View Summary */}
-      <div className="glass-panel p-5 rounded-2xl border-0 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-cyan-500/15 shrink-0" />
-          <div className="space-y-2">
-            <div className="h-3.5 w-44 rounded bg-violet-500/15" />
-            <div className="h-8 w-32 rounded-lg bg-violet-500/20" />
-          </div>
+      {/* 7-day Views LineChart Card */}
+      <div className="glass-panel p-6 rounded-2xl border-0 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="h-5 w-60 rounded bg-violet-500/15" />
+          <div className="h-4 w-24 rounded bg-cyan-500/15" />
         </div>
-        <div className="h-9 w-32 rounded-lg bg-cyan-500/20" />
+        <div className="h-72 w-full rounded-xl bg-violet-500/10" />
       </div>
 
       {/* Charts Row 1 */}
