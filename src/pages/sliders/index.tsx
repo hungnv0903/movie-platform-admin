@@ -153,7 +153,7 @@ export default function SlidersPage() {
         mode,
         limit,
         movie_ids: selectedMovies.map((m) => m._id),
-        refresh_interval_hours: refreshIntervalHours,
+        ...(mode === 'latest' ? { refresh_interval_hours: refreshIntervalHours } : {}),
       });
       message.success('Đã lưu cấu hình slider trang chủ!');
     } catch (err: unknown) {
@@ -253,23 +253,24 @@ export default function SlidersPage() {
             <p className="text-xs text-slate-400">
               {mode === 'latest'
                 ? 'Hệ thống tự động chọn các phim công khai mới nhất và giữ ổn định theo chu kỳ đã chọn (mặc định 2 ngày đổi một lần).'
-                : 'Hiển thị đúng các phim bạn đã chọn bên dưới theo thứ tự ưu tiên (nếu trống sẽ tự fallback về phim mới nhất).'}
+                : 'Hiển thị cố định đúng các phim bạn đã chọn bên dưới theo thứ tự ưu tiên — không áp dụng chu kỳ tự động đổi (nếu trống sẽ tự fallback về phim mới nhất).'}
             </p>
           </div>
 
           <div className="flex flex-wrap items-start gap-6 shrink-0">
-            <div className="space-y-2">
-              <div className="text-xs font-bold uppercase tracking-wider text-violet-300/70">
-                Chu kỳ đổi slider
+            {mode === 'latest' && (
+              <div className="space-y-2">
+                <div className="text-xs font-bold uppercase tracking-wider text-violet-300/70">
+                  Chu kỳ đổi slider
+                </div>
+                <Select
+                  value={refreshIntervalHours}
+                  onChange={(val) => setRefreshIntervalHours(val)}
+                  options={REFRESH_INTERVAL_OPTIONS}
+                  className="w-60"
+                />
               </div>
-              <Select
-                value={refreshIntervalHours}
-                onChange={(val) => setRefreshIntervalHours(val)}
-                options={REFRESH_INTERVAL_OPTIONS}
-                className="w-60"
-                disabled={mode !== 'latest'}
-              />
-            </div>
+            )}
 
             <div className="space-y-2">
               <div className="text-xs font-bold uppercase tracking-wider text-violet-300/70">
