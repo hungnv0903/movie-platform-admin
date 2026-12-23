@@ -5,16 +5,22 @@ import { BrowserRouter } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ConfigProvider, theme } from 'antd';
+import viVN from 'antd/locale/vi_VN';
+import dayjs from 'dayjs';
+import 'dayjs/locale/vi';
 import App from './App';
 import { store } from '@store';
 import { queryClient } from '@lib/queryClient';
 import './index.css';
+
+dayjs.locale('vi');
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <Provider store={store}>
       <QueryClientProvider client={queryClient}>
         <ConfigProvider
+          locale={viVN}
           theme={{
             algorithm: theme.darkAlgorithm,
             token: {
@@ -76,6 +82,17 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                 colorBorder: 'rgba(139, 92, 246, 0.25)',
                 colorText: '#f1f5f9',
                 colorTextPlaceholder: 'rgba(216, 180, 254, 0.4)',
+              },
+              DatePicker: {
+                colorBgContainer: '#160e2a',
+                colorBgElevated: '#1a102f',
+                colorBorder: 'rgba(139, 92, 246, 0.25)',
+                colorText: '#f1f5f9',
+                colorTextPlaceholder: 'rgba(216, 180, 254, 0.4)',
+                activeBorderColor: '#a855f7',
+                hoverBorderColor: '#8b5cf6',
+                cellHoverBg: 'rgba(139, 92, 246, 0.2)',
+                cellActiveWithRangeBg: 'rgba(139, 92, 246, 0.2)',
               },
               Dropdown: {
                 colorBgElevated: '#1a102f',

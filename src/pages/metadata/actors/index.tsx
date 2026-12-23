@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Table, Button, Space, Input, Modal, Form, Switch, Image, Popconfirm, message, Tooltip } from 'antd';
+import { Card, Table, Button, Space, Input, DatePicker, Modal, Form, Switch, Image, Popconfirm, message, Tooltip } from 'antd';
+import dayjs from 'dayjs';
 import { UserOutlined, PlusOutlined, SearchOutlined, EditOutlined, DeleteOutlined, ReloadOutlined, ExportOutlined, CloudSyncOutlined } from '@ant-design/icons';
 import { useActors, useCreateActor, useUpdateActor, useDeleteActor, useSyncActorAvatars, useSyncSingleActorAvatar } from '@hooks/useActors';
 import { useDebounce } from '@hooks/useDebounce';
@@ -101,7 +102,7 @@ export default function ActorsPage() {
       name: actor.name,
       slug: actor.slug || slugify(actor.name),
       avatar: actor.avatar || '',
-      birth_date: actor.birth_date ? String(actor.birth_date).slice(0, 10) : '',
+      birth_date: actor.birth_date ? dayjs(String(actor.birth_date).slice(0, 10)) : null,
       nationality: actor.nationality || '',
       bio: actor.bio || '',
       is_public: actor.is_public !== false,
@@ -112,7 +113,15 @@ export default function ActorsPage() {
 
   const handleSave = async () => {
     try {
-      const values = await form.validateFields();
+      const rawValues = await form.validateFields();
+      const values = {
+        ...rawValues,
+        birth_date: rawValues.birth_date
+          ? dayjs.isDayjs(rawValues.birth_date)
+            ? rawValues.birth_date.format('YYYY-MM-DD')
+            : String(rawValues.birth_date)
+          : undefined,
+      };
       if (editingActor) {
         await updateMutation.mutateAsync({ id: editingActor._id, data: values });
         message.success('Cập nhật diễn viên thành công!');
@@ -328,7 +337,12 @@ export default function ActorsPage() {
             </div>
           )}
           <Form.Item name="birth_date" label="Ngày sinh (tùy chọn)">
-            <Input type="date" placeholder="YYYY-MM-DD" />
+            <DatePicker
+              format="DD/MM/YYYY"
+              placeholder="Chọn ngày sinh"
+              className="w-full"
+              disabledDate={(current) => current && current.isAfter(dayjs(), 'day')}
+            />
           </Form.Item>
           <Form.Item name="nationality" label="Quốc tịch">
             <Input placeholder="Việt Nam, Hàn Quốc, Mỹ..." />

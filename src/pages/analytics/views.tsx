@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card, Dropdown, Space, Tag, message } from 'antd';
+import { Button, Card, DatePicker, Dropdown, Space, Tag, message } from 'antd';
 import type { MenuProps } from 'antd';
+import dayjs, { Dayjs } from 'dayjs';
 import {
   ArrowLeft,
   Calendar,
@@ -71,8 +72,10 @@ export default function ViewAnalyticsPage() {
   const todayStr = useMemo(() => getTodayDateInput(), []);
   const [activeRange, setActiveRange] = useState<ViewStatsRange>('7d');
   const [showCustomPicker, setShowCustomPicker] = useState(false);
-  const [draftFrom, setDraftFrom] = useState(() => shiftInputDate(todayStr, -29));
-  const [draftTo, setDraftTo] = useState(todayStr);
+  const [draftRange, setDraftRange] = useState<[Dayjs | null, Dayjs | null] | null>(() => [
+    dayjs(shiftInputDate(todayStr, -29)),
+    dayjs(todayStr),
+  ]);
   const [appliedCustom, setAppliedCustom] = useState<{ from: string; to: string } | null>(null);
 
   const queryParams =
@@ -123,15 +126,17 @@ export default function ViewAnalyticsPage() {
   ];
 
   const handleApplyCustom = () => {
-    if (!draftFrom || !draftTo) {
+    const start = draftRange?.[0];
+    const end = draftRange?.[1];
+    if (!start || !end) {
       message.warning('Vui lòng chọn đầy đủ ngày bắt đầu và ngày kết thúc');
       return;
     }
-    if (draftFrom > draftTo) {
+    if (start.isAfter(end, 'day')) {
       message.warning('Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc');
       return;
     }
-    setAppliedCustom({ from: draftFrom, to: draftTo });
+    setAppliedCustom({ from: start.format('YYYY-MM-DD'), to: end.format('YYYY-MM-DD') });
     setActiveRange('custom');
   };
 
@@ -235,32 +240,20 @@ export default function ViewAnalyticsPage() {
           </Tag>
         </div>
 
-        {/* Inline Custom Date Range Picker */}
+        {/* Inline Custom Date Range Picker (Ant Design) */}
         {showCustomPicker && (
           <div className="mt-4 pt-4 border-t border-violet-500/15 flex flex-wrap items-end gap-3">
             <div>
               <label className="block text-[11px] font-semibold text-violet-300/80 mb-1">
-                Từ ngày
+                Chọn khoảng ngày
               </label>
-              <input
-                type="date"
-                value={draftFrom}
-                max={draftTo || todayStr}
-                onChange={(e) => setDraftFrom(e.target.value)}
-                className="h-9 px-3 rounded-lg bg-[#160e2a] border border-violet-500/30 text-sm text-white focus:outline-none focus:border-cyan-400 [color-scheme:dark]"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-violet-300/80 mb-1">
-                Đến ngày
-              </label>
-              <input
-                type="date"
-                value={draftTo}
-                min={draftFrom}
-                max={todayStr}
-                onChange={(e) => setDraftTo(e.target.value)}
-                className="h-9 px-3 rounded-lg bg-[#160e2a] border border-violet-500/30 text-sm text-white focus:outline-none focus:border-cyan-400 [color-scheme:dark]"
+              <DatePicker.RangePicker
+                format="DD/MM/YYYY"
+                placeholder={['Từ ngày', 'Đến ngày']}
+                value={draftRange}
+                onChange={(vals) => setDraftRange(vals)}
+                disabledDate={(current) => current && current.isAfter(dayjs(), 'day')}
+                className="h-9"
               />
             </div>
             <Button type="primary" onClick={handleApplyCustom} className="bg-cyan-600 hover:bg-cyan-500 h-9">

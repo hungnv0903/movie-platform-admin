@@ -45,6 +45,12 @@ export default defineConfig({
             return 'antd-icons';
           }
           if (
+            normalized.includes('/node_modules/rc-picker/') ||
+            normalized.includes('/node_modules/dayjs/')
+          ) {
+            return 'antd-picker';
+          }
+          if (
             normalized.includes('/node_modules/rc-') ||
             normalized.includes('/node_modules/@rc-component/') ||
             normalized.includes('/node_modules/@ant-design/cssinjs/') ||
