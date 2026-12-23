@@ -1,12 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card, DatePicker, Dropdown, Space, Tag, message } from 'antd';
-import type { MenuProps } from 'antd';
+import { Button, Card, DatePicker, Modal, Radio, Space, Tag, message } from 'antd';
 import dayjs, { Dayjs } from 'dayjs';
 import {
   ArrowLeft,
   Calendar,
-  ChevronDown,
   Eye,
   RefreshCw,
   TrendingUp,
@@ -71,7 +69,8 @@ function shiftInputDate(dateKey: string, deltaDays: number): string {
 export default function ViewAnalyticsPage() {
   const todayStr = useMemo(() => getTodayDateInput(), []);
   const [activeRange, setActiveRange] = useState<ViewStatsRange>('7d');
-  const [showCustomPicker, setShowCustomPicker] = useState(false);
+  const [moreModalOpen, setMoreModalOpen] = useState(false);
+  const [modalMode, setModalMode] = useState<'180d' | '365d' | 'custom'>('180d');
   const [draftRange, setDraftRange] = useState<[Dayjs | null, Dayjs | null] | null>(() => [
     dayjs(shiftInputDate(todayStr, -29)),
     dayjs(todayStr),
@@ -90,42 +89,31 @@ export default function ViewAnalyticsPage() {
 
   const moreButtonLabel =
     activeRange === '180d'
-      ? '6 tháng'
+      ? '6 tháng trước'
       : activeRange === '365d'
-        ? '12 tháng'
+        ? '12 tháng trước'
         : activeRange === 'custom'
           ? 'Tùy chỉnh'
           : 'Thêm';
 
-  const moreMenuItems: MenuProps['items'] = [
-    {
-      key: '180d',
-      label: '6 tháng gần nhất',
-      onClick: () => {
-        setActiveRange('180d');
-        setShowCustomPicker(false);
-      },
-    },
-    {
-      key: '365d',
-      label: '12 tháng gần nhất',
-      onClick: () => {
-        setActiveRange('365d');
-        setShowCustomPicker(false);
-      },
-    },
-    { type: 'divider' },
-    {
-      key: 'custom',
-      icon: <Calendar className="w-3.5 h-3.5" />,
-      label: 'Tùy chỉnh (Từ ngày → Đến ngày)',
-      onClick: () => {
-        setShowCustomPicker(true);
-      },
-    },
-  ];
+  const handleOpenMoreModal = () => {
+    if (activeRange === '180d' || activeRange === '365d' || activeRange === 'custom') {
+      setModalMode(activeRange);
+    } else {
+      setModalMode('180d');
+    }
+    if (appliedCustom) {
+      setDraftRange([dayjs(appliedCustom.from), dayjs(appliedCustom.to)]);
+    }
+    setMoreModalOpen(true);
+  };
 
-  const handleApplyCustom = () => {
+  const handleApplyMoreModal = () => {
+    if (modalMode === '180d' || modalMode === '365d') {
+      setActiveRange(modalMode);
+      setMoreModalOpen(false);
+      return;
+    }
     const start = draftRange?.[0];
     const end = draftRange?.[1];
     if (!start || !end) {
@@ -138,6 +126,7 @@ export default function ViewAnalyticsPage() {
     }
     setAppliedCustom({ from: start.format('YYYY-MM-DD'), to: end.format('YYYY-MM-DD') });
     setActiveRange('custom');
+    setMoreModalOpen(false);
   };
 
   const granularityLabel =
@@ -195,7 +184,7 @@ export default function ViewAnalyticsPage() {
         </Button>
       </div>
 
-      {/* Tabs + More Dropdown */}
+      {/* Tabs + More Modal */}
       <Card className="glass-panel border-0 shadow-none">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Space wrap size={8}>
@@ -205,10 +194,7 @@ export default function ViewAnalyticsPage() {
                 <Button
                   key={tab.key}
                   type={active ? 'primary' : 'default'}
-                  onClick={() => {
-                    setActiveRange(tab.key);
-                    setShowCustomPicker(false);
-                  }}
+                  onClick={() => setActiveRange(tab.key)}
                   className={
                     active
                       ? 'bg-violet-600 border-violet-500 text-white font-semibold'
@@ -220,31 +206,98 @@ export default function ViewAnalyticsPage() {
               );
             })}
 
-            <Dropdown menu={{ items: moreMenuItems }} trigger={['click']}>
-              <Button
-                type={isMoreActive ? 'primary' : 'default'}
-                className={
-                  isMoreActive
-                    ? 'bg-cyan-600 border-cyan-500 text-white font-semibold flex items-center gap-1.5'
-                    : 'border-violet-500/25 text-slate-300 hover:text-white hover:bg-violet-900/25 flex items-center gap-1.5'
-                }
-              >
-                <span>{moreButtonLabel}</span>
-                <ChevronDown className="w-3.5 h-3.5" />
-              </Button>
-            </Dropdown>
+            <Button
+              type={isMoreActive ? 'primary' : 'default'}
+              icon={<Calendar className="w-3.5 h-3.5" />}
+              onClick={handleOpenMoreModal}
+              className={
+                isMoreActive
+                  ? 'bg-cyan-600 border-cyan-500 text-white font-semibold flex items-center gap-1.5'
+                  : 'border-violet-500/25 text-slate-300 hover:text-white hover:bg-violet-900/25 flex items-center gap-1.5'
+              }
+            >
+              {moreButtonLabel}
+            </Button>
           </Space>
 
           <Tag color="purple" className="m-0 text-[11px]">
             {granularityLabel}
           </Tag>
         </div>
+      </Card>
 
-        {/* Inline Custom Date Range Picker (Ant Design) */}
-        {showCustomPicker && (
-          <div className="mt-4 pt-4 border-t border-violet-500/15 flex flex-wrap items-end gap-3">
-            <div>
-              <label className="block text-[11px] font-semibold text-violet-300/80 mb-1">
+      <Modal
+        title={
+          <span className="flex items-center gap-2 text-white font-bold">
+            <Calendar className="w-4 h-4 text-cyan-400" />
+            Phạm vi ngày
+          </span>
+        }
+        open={moreModalOpen}
+        onCancel={() => setMoreModalOpen(false)}
+        footer={[
+          <Button key="cancel" onClick={() => setMoreModalOpen(false)}>
+            Hủy
+          </Button>,
+          <Button
+            key="apply"
+            type="primary"
+            onClick={handleApplyMoreModal}
+            className="bg-cyan-600 hover:bg-cyan-500"
+          >
+            Áp dụng
+          </Button>,
+        ]}
+        width={480}
+      >
+        <div className="space-y-4 py-2">
+          <Radio.Group
+            value={modalMode}
+            onChange={(e) => setModalMode(e.target.value as '180d' | '365d' | 'custom')}
+            className="w-full flex flex-col gap-2.5"
+          >
+            {[
+              {
+                value: '180d' as const,
+                title: '6 tháng trước',
+                desc: 'Tổng hợp lượt xem trong 180 ngày gần nhất',
+              },
+              {
+                value: '365d' as const,
+                title: '12 tháng trước',
+                desc: 'Tổng hợp lượt xem trong 365 ngày gần nhất',
+              },
+              {
+                value: 'custom' as const,
+                title: 'Tùy chỉnh',
+                desc: 'Tự chọn khoảng thời gian (Từ ngày → Đến ngày)',
+              },
+            ].map((opt) => {
+              const selected = modalMode === opt.value;
+              return (
+                <div
+                  key={opt.value}
+                  onClick={() => setModalMode(opt.value)}
+                  className={`rounded-xl border p-3.5 cursor-pointer transition-colors ${
+                    selected
+                      ? 'border-cyan-500/60 bg-cyan-500/10'
+                      : 'border-violet-500/20 bg-white/[0.02] hover:bg-violet-500/10'
+                  }`}
+                >
+                  <Radio value={opt.value} className="w-full">
+                    <div className="ml-1">
+                      <div className="text-sm font-semibold text-white">{opt.title}</div>
+                      <div className="text-xs text-slate-400 mt-0.5">{opt.desc}</div>
+                    </div>
+                  </Radio>
+                </div>
+              );
+            })}
+          </Radio.Group>
+
+          {modalMode === 'custom' && (
+            <div className="pt-2 border-t border-violet-500/15">
+              <label className="block text-xs font-semibold text-violet-300/85 mb-2">
                 Chọn khoảng ngày
               </label>
               <DatePicker.RangePicker
@@ -253,21 +306,12 @@ export default function ViewAnalyticsPage() {
                 value={draftRange}
                 onChange={(vals) => setDraftRange(vals)}
                 disabledDate={(current) => current && current.isAfter(dayjs(), 'day')}
-                className="h-9"
+                className="w-full h-10"
               />
             </div>
-            <Button type="primary" onClick={handleApplyCustom} className="bg-cyan-600 hover:bg-cyan-500 h-9">
-              Áp dụng
-            </Button>
-            <Button
-              onClick={() => setShowCustomPicker(false)}
-              className="border-violet-500/25 text-slate-300 h-9"
-            >
-              Đóng
-            </Button>
-          </div>
-        )}
-      </Card>
+          )}
+        </div>
+      </Modal>
 
       {/* 4 Summary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
