@@ -9,6 +9,7 @@ import {
   Switch,
   Button,
   Tabs,
+  Tag,
   Space,
   message,
   Row,
@@ -20,9 +21,18 @@ import {
   CloseOutlined,
   EyeOutlined,
   PictureOutlined,
+  WifiOutlined,
+  CheckCircleOutlined,
+  CloseCircleOutlined,
 } from '@ant-design/icons';
 import { Movie, ServerEpisode } from '@types';
-import { useCreateFilm, useUpdateFilm, useSyncFilmBackdrop } from '@hooks/useFilms';
+import {
+  useCreateFilm,
+  useUpdateFilm,
+  useSyncFilmBackdrop,
+  useCheckFilmStreams,
+  MovieStreamCheckResponse,
+} from '@hooks/useFilms';
 import { useCategories } from '@hooks/useCategories';
 import { useCountries } from '@hooks/useCountries';
 import { slugify } from '@utils/slugify';
@@ -47,6 +57,7 @@ export default function MovieDrawer({
   const [thumbPreview, setThumbPreview] = useState<string>('');
   const [posterPreview, setPosterPreview] = useState<string>('');
   const [backdropPreview, setBackdropPreview] = useState<string>('');
+  const [streamCheckResult, setStreamCheckResult] = useState<MovieStreamCheckResponse | null>(null);
 
   const { data: categories = [] } = useCategories();
   const { data: countries = [] } = useCountries();
@@ -54,6 +65,7 @@ export default function MovieDrawer({
   const createMutation = useCreateFilm();
   const updateMutation = useUpdateFilm();
   const syncBackdropMutation = useSyncFilmBackdrop();
+  const checkStreamsMutation = useCheckFilmStreams();
 
   useEffect(() => {
     if (open) {
@@ -107,6 +119,7 @@ export default function MovieDrawer({
         setBackdropPreview('');
       }
       setActiveTab('basic');
+      setStreamCheckResult(null);
     }
   }, [open, movie, form]);
 
@@ -156,6 +169,23 @@ export default function MovieDrawer({
       }
     } catch (err: unknown) {
       message.error(getErrorMessage(err, 'Không thể đồng bộ ảnh nền HD từ TMDB'));
+    }
+  };
+
+  const handleCheckStreams = async () => {
+    if (!movie?._id) return;
+    try {
+      const res = await checkStreamsMutation.mutateAsync({ id: movie._id, limit: 6 });
+      setStreamCheckResult(res);
+      if (res.checked === 0) {
+        message.info('Phim chưa có link m3u8 để kiểm tra');
+      } else if (res.broken === 0) {
+        message.success(`Tất cả ${res.ok}/${res.checked} tập mẫu hoạt động tốt!`);
+      } else {
+        message.warning(`Phát hiện ${res.broken}/${res.checked} tập mẫu có vấn đề!`);
+      }
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Không thể kiểm tra link stream'));
     }
   };
 
@@ -508,7 +538,67 @@ export default function MovieDrawer({
                 </div>
               ),
               children: (
-                <div className="pt-2">
+                <div className="pt-2 space-y-4">
+                  {movie?._id && (
+                    <div className="rounded-xl bg-violet-950/30 border border-violet-500/20 p-3.5 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-xs text-slate-300">
+                          Kiểm tra nhanh tối đa 6 tập mẫu (<code>link_m3u8</code>) qua máy chủ
+                        </div>
+                        <Button
+                          size="small"
+                          icon={<WifiOutlined />}
+                          loading={checkStreamsMutation.isPending}
+                          onClick={handleCheckStreams}
+                          className="border-cyan-500/40 text-cyan-200 hover:text-white"
+                        >
+                          Kiểm tra link m3u8
+                        </Button>
+                      </div>
+                      {streamCheckResult && (
+                        <div className="space-y-2 pt-2 border-t border-violet-500/15">
+                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <Tag color="success" className="m-0">
+                              OK: {streamCheckResult.ok}
+                            </Tag>
+                            <Tag color={streamCheckResult.broken > 0 ? 'error' : 'default'} className="m-0">
+                              Lỗi: {streamCheckResult.broken}
+                            </Tag>
+                            <span className="text-slate-400">
+                              (Đã kiểm tra {streamCheckResult.checked}/{streamCheckResult.totalEpisodes} tập)
+                            </span>
+                          </div>
+                          <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                            {streamCheckResult.items.map((item, idx) => (
+                              <div
+                                key={`${item.serverName}-${item.episodeSlug}-${idx}`}
+                                className="flex items-center justify-between gap-2 text-xs bg-black/20 rounded-lg px-2.5 py-1.5"
+                              >
+                                <span className="truncate text-slate-200">
+                                  <strong>{item.episodeName}</strong>{' '}
+                                  <span className="text-slate-400">({item.serverName})</span>
+                                </span>
+                                <span className="shrink-0 flex items-center gap-2">
+                                  <span className="text-[11px] text-slate-400 font-mono">
+                                    {item.latencyMs}ms
+                                  </span>
+                                  {item.ok ? (
+                                    <Tag icon={<CheckCircleOutlined />} color="success" className="m-0 text-[10px]">
+                                      {item.status ?? 'OK'}
+                                    </Tag>
+                                  ) : (
+                                    <Tag icon={<CloseCircleOutlined />} color="error" className="m-0 text-[10px]">
+                                      {item.error || `HTTP ${item.status ?? '?'}`}
+                                    </Tag>
+                                  )}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   <EpisodeManager value={episodes} onChange={setEpisodes} />
                 </div>
               ),

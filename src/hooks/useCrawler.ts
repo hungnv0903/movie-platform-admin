@@ -42,6 +42,8 @@ export function useSyncRecentMovies() {
       queryClient.invalidateQueries({ queryKey: ['crawler-history'] });
       queryClient.invalidateQueries({ queryKey: ['crawler-dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['films'] });
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
+      queryClient.invalidateQueries({ queryKey: ['countries'] });
     },
   });
 }
@@ -63,6 +65,8 @@ export function useSyncCinemaMovies() {
       queryClient.invalidateQueries({ queryKey: ['crawler-history'] });
       queryClient.invalidateQueries({ queryKey: ['crawler-dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['films'] });
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
+      queryClient.invalidateQueries({ queryKey: ['countries'] });
     },
   });
 }
@@ -145,6 +149,8 @@ export function useSyncMovieDetail() {
       queryClient.invalidateQueries({ queryKey: ['crawler-history'] });
       queryClient.invalidateQueries({ queryKey: ['crawler-dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['films'] });
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
+      queryClient.invalidateQueries({ queryKey: ['countries'] });
     },
   });
 }

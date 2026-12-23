@@ -13,13 +13,17 @@ import {
   Shield,
   MessageSquare,
   SlidersHorizontal,
+  TrendingUp,
   Image as ImageIcon,
 } from 'lucide-react';
 
 const menuGroups = [
   {
     title: 'Tổng quan',
-    items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard }],
+    items: [
+      { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+      { to: '/analytics/views', label: 'Báo cáo lượt xem', icon: TrendingUp },
+    ],
   },
   {
     title: 'Quản lý nội dung',

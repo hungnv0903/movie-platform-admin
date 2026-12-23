@@ -163,6 +163,35 @@ export interface SyncFilmBackdropResponse {
   message: string;
 }
 
+export interface StreamCheckItemResult {
+  serverName: string;
+  episodeName: string;
+  episodeSlug: string;
+  url: string;
+  ok: boolean;
+  status: number | null;
+  latencyMs: number;
+  error?: string;
+}
+
+export interface MovieStreamCheckResponse {
+  movieId: string;
+  slug: string;
+  name: string;
+  totalEpisodes: number;
+  checked: number;
+  ok: number;
+  broken: number;
+  items: StreamCheckItemResult[];
+}
+
+export function useCheckFilmStreams() {
+  return useMutation<MovieStreamCheckResponse, unknown, { id: string; limit?: number }>({
+    mutationFn: ({ id, limit = 6 }) =>
+      apiClient.post(`/movies/${id}/check-stream`, {}, { params: { limit } }),
+  });
+}
+
 export function useSyncFilmBackdrop() {
   const queryClient = useQueryClient();
   return useMutation<SyncFilmBackdropResponse, unknown, { id: string; force?: boolean }>({
