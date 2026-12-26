@@ -263,7 +263,10 @@ export default function MovieDrawer({
             <Select
               mode="multiple"
               placeholder="Chọn thể loại..."
-              options={categories.map((c) => ({ value: c._id, label: c.name }))}
+              options={categories.map((c) => ({
+                value: c._id,
+                label: c.is_public === false ? `${c.name} (Đang ẩn)` : c.name,
+              }))}
             />
           </Form.Item>
         </Col>
@@ -275,7 +278,10 @@ export default function MovieDrawer({
             <Select
               mode="multiple"
               placeholder="Chọn quốc gia..."
-              options={countries.map((c) => ({ value: c._id, label: c.name }))}
+              options={countries.map((c) => ({
+                value: c._id,
+                label: c.is_public === false ? `${c.name} (Đang ẩn)` : c.name,
+              }))}
             />
           </Form.Item>
         </Col>

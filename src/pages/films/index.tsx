@@ -452,7 +452,10 @@ export default function FilmsPage() {
               setSelectedCategory(v);
               setPage(1);
             }}
-            options={categories.map((c) => ({ value: c._id, label: c.name }))}
+            options={categories.map((c) => ({
+              value: c._id,
+              label: c.is_public === false ? `${c.name} (Đang ẩn)` : c.name,
+            }))}
             showSearch
             filterOption={(input, option) =>
               (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
@@ -467,7 +470,10 @@ export default function FilmsPage() {
               setSelectedCountry(v);
               setPage(1);
             }}
-            options={countries.map((c) => ({ value: c._id, label: c.name }))}
+            options={countries.map((c) => ({
+              value: c._id,
+              label: c.is_public === false ? `${c.name} (Đang ẩn)` : c.name,
+            }))}
             showSearch
             filterOption={(input, option) =>
               (option?.label ?? '').toLowerCase().includes(input.toLowerCase())

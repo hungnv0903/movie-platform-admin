@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Card, Table, Button, Space, Input, Modal, Form, Switch, Popconfirm, message } from 'antd';
+import { Card, Table, Button, Space, Input, Modal, Form, Switch, Popconfirm, Select, Tag, message } from 'antd';
 import { GlobalOutlined, PlusOutlined, SearchOutlined, EditOutlined, DeleteOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useCountries, useCreateCountry, useUpdateCountry, useDeleteCountry } from '@hooks/useCountries';
 import { useDebounce } from '@hooks/useDebounce';
@@ -9,25 +9,37 @@ import { slugify } from '@utils/slugify';
 
 export default function CountriesPage() {
   const [keyword, setKeyword] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'public' | 'hidden'>('all');
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const debouncedKeyword = useDebounce(keyword, 300);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCountry, setEditingCountry] = useState<Country | null>(null);
   const [form] = Form.useForm();
 
-  const { data: countries = [], isLoading, refetch, isFetching } = useCountries();
+  const { data: countries = [], isLoading, refetch, isFetching } = useCountries({ is_public: 'all' });
   const createMutation = useCreateCountry();
   const updateMutation = useUpdateCountry();
   const deleteMutation = useDeleteCountry();
 
+  const hiddenCount = useMemo(
+    () => countries.filter((c) => c.is_public === false).length,
+    [countries]
+  );
+
   const filteredCountries = useMemo(() => {
-    if (!debouncedKeyword.trim()) return countries;
     const q = debouncedKeyword.toLowerCase().trim();
-    return countries.filter(
-      (c: Country) =>
-        c.name.toLowerCase().includes(q) ||
-        c.slug.toLowerCase().includes(q)
-    );
-  }, [countries, debouncedKeyword]);
+    return countries.filter((c: Country) => {
+      const matchesStatus =
+        statusFilter === 'all'
+          ? true
+          : statusFilter === 'hidden'
+            ? c.is_public === false
+            : c.is_public !== false;
+      if (!matchesStatus) return false;
+      if (!q) return true;
+      return c.name.toLowerCase().includes(q) || c.slug.toLowerCase().includes(q);
+    });
+  }, [countries, debouncedKeyword, statusFilter]);
 
   const handleOpenAdd = () => {
     setEditingCountry(null);
@@ -45,6 +57,22 @@ export default function CountriesPage() {
       is_public: country.is_public !== false,
     });
     setModalOpen(true);
+  };
+
+  const handleTogglePublic = async (record: Country, checked: boolean) => {
+    setTogglingId(record._id);
+    try {
+      await updateMutation.mutateAsync({ id: record._id, data: { is_public: checked } });
+      message.success(
+        checked
+          ? `Đã bật hiển thị quốc gia "${record.name}"`
+          : `Đã ẩn quốc gia "${record.name}" khỏi web phim`
+      );
+    } catch (err: unknown) {
+      message.error(getErrorMessage(err, 'Không thể cập nhật trạng thái quốc gia'));
+    } finally {
+      setTogglingId(null);
+    }
   };
 
   const handleSave = async () => {
@@ -81,7 +109,9 @@ export default function CountriesPage() {
             <GlobalOutlined className="text-violet-400" />
             <span>Quản lý Quốc gia</span>
           </h1>
-          <p className="text-xs text-violet-300/60 mt-0.5">Tổng số {countries.length} quốc gia</p>
+          <p className="text-xs text-violet-300/60 mt-0.5">
+            Tổng số {countries.length} quốc gia • Đang hiện: {countries.length - hiddenCount} • Đang ẩn: {hiddenCount}
+          </p>
         </div>
         <Space>
           <Button icon={<ReloadOutlined spin={isFetching} />} onClick={() => refetch()} className="border-violet-500/30 text-slate-300 hover:text-white">Làm mới</Button>
@@ -90,14 +120,26 @@ export default function CountriesPage() {
       </div>
 
       <Card className="glass-panel border-0 shadow-none">
-        <Input
-          placeholder="Tìm tên hoặc slug quốc gia..."
-          prefix={<SearchOutlined className="text-violet-400" />}
-          value={keyword}
-          onChange={(e) => setKeyword(e.target.value)}
-          allowClear
-          className="max-w-md"
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          <Input
+            placeholder="Tìm tên hoặc slug quốc gia..."
+            prefix={<SearchOutlined className="text-violet-400" />}
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            allowClear
+            className="max-w-md"
+          />
+          <Select
+            value={statusFilter}
+            onChange={(val) => setStatusFilter(val)}
+            className="w-40"
+            options={[
+              { value: 'all', label: 'Tất cả trạng thái' },
+              { value: 'public', label: 'Đang hiện' },
+              { value: 'hidden', label: 'Đang ẩn' },
+            ]}
+          />
+        </div>
       </Card>
 
       <Card className="glass-panel border-0 shadow-none">
@@ -106,6 +148,7 @@ export default function CountriesPage() {
           dataSource={filteredCountries}
           loading={isLoading}
           pagination={{ pageSize: 20 }}
+          rowClassName={(record) => (record.is_public === false ? 'opacity-65' : '')}
           columns={[
             {
               title: 'Tên quốc gia',
@@ -113,7 +156,14 @@ export default function CountriesPage() {
               key: 'name',
               render: (name: string, record: Country) => (
                 <div>
-                  <div className="font-semibold text-white">{name}</div>
+                  <div className="font-semibold text-white flex items-center gap-2">
+                    <span>{name}</span>
+                    {record.is_public === false && (
+                      <Tag color="red" className="m-0 text-[10px] leading-4 px-1.5 py-0">
+                        Đang ẩn
+                      </Tag>
+                    )}
+                  </div>
                   <div className="text-xs font-mono text-violet-400/80">{record.slug}</div>
                 </div>
               ),
@@ -131,7 +181,8 @@ export default function CountriesPage() {
                 <Switch
                   size="small"
                   checked={record.is_public !== false}
-                  onChange={(c) => updateMutation.mutate({ id: record._id, data: { is_public: c } })}
+                  loading={togglingId === record._id}
+                  onChange={(c) => void handleTogglePublic(record, c)}
                   checkedChildren="Hiện"
                   unCheckedChildren="Ẩn"
                 />

@@ -453,7 +453,7 @@ export default function CrawlPage() {
                 }}
                 options={categories.map((cat) => ({
                   value: cat.slug,
-                  label: `${cat.name} (${cat.slug})`,
+                  label: `${cat.name} (${cat.slug})${cat.is_public === false ? ' [Đang ẩn]' : ''}`,
                 }))}
               />
               <div className="flex items-center gap-2">
@@ -540,7 +540,7 @@ export default function CrawlPage() {
                 }}
                 options={countries.map((cnt) => ({
                   value: cnt.slug,
-                  label: `${cnt.name} (${cnt.slug})`,
+                  label: `${cnt.name} (${cnt.slug})${cnt.is_public === false ? ' [Đang ẩn]' : ''}`,
                 }))}
               />
               <div className="flex items-center gap-2">
